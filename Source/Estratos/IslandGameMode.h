@@ -19,6 +19,10 @@ private:
     estratos::VoxelWorld Voxels;
     UPROPERTY() TMap<FIntVector, TObjectPtr<AActor>> ChunkActors;
     void RebuildChunk(FIntVector Origin);
+    FIntVector ViewOrigin = FIntVector::ZeroValue;
+    int32 Seed = 1729;
+    void UpdateVisibleChunks(FIntVector Origin);
+    bool IsChunkVisible(FIntVector Origin) const;
     int32 ShaleCount = 8;
     int32 CrystalCount = 0;
     estratos::Block SelectedBlock = estratos::Block::Shale;

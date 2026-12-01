@@ -1,0 +1,32 @@
+#pragma once
+
+#include "voxel_world.h"
+
+namespace estratos {
+
+inline std::uint32_t SampleTerrain(int x, int y, std::uint32_t seed) {
+    std::uint32_t value = seed ^ (static_cast<std::uint32_t>(x) * 0x9e3779b9u)
+        ^ (static_cast<std::uint32_t>(y) * 0x85ebca6bu);
+    value ^= value >> 16;
+    value *= 0x7feb352du;
+    return value ^ (value >> 15);
+}
+
+inline void GenerateIsland(VoxelWorld& world, std::uint32_t seed) {
+    for (int x = -10; x <= 10; ++x) {
+        for (int y = -8; y <= 8; ++y) {
+            const int shape = x*x + 2*y*y;
+            const auto variation = SampleTerrain(x, y, seed);
+            if (shape > 115 + static_cast<int>(variation % 7)) { continue; }
+            const int top = shape < 24 || (shape < 40 && variation % 4 == 0) ? 1 : 0;
+            const int bottom = -1 - (115 - shape) / 30;
+            const bool guaranteedCrystal = y == 0 && (x == -2 || x == 2);
+            for (int z = bottom; z <= top; ++z) {
+                const bool crystal = z == top && (guaranteedCrystal || variation % 17 == 0);
+                world.Set({x,y,z}, crystal ? Block::Crystal : Block::Shale);
+            }
+        }
+    }
+}
+
+}

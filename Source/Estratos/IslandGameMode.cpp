@@ -10,10 +10,13 @@
 #include "GameFramework/PlayerController.h"
 #include "Components/CapsuleComponent.h"
 #include "InputCoreTypes.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "ProceduralMeshComponent.h"
 #include "voxel_faces.h"
+#include "island_terrain.h"
 
 namespace
 {
@@ -115,31 +118,12 @@ void AIslandGameMode::StartPlay()
 {
     Super::StartPlay();
     UWorld& World = *GetWorld();
-    for (int X = -10; X <= 10; ++X)
+    if (!FParse::Value(FCommandLine::Get(), TEXT("EstratosSeed="), Seed))
     {
-        for (int Y = -8; Y <= 8; ++Y)
-        {
-            const int Shape = X*X + 2*Y*Y;
-            if (Shape > 115) { continue; }
-            const int Top = Shape < 35 ? 1 : 0;
-            const int Bottom = -1 - (115 - Shape) / 30;
-            for (int Z = Bottom; Z <= Top; ++Z)
-            {
-                const bool Crystal = Z == Top && (X*X + 3*Y*Y) % 17 == 0;
-                Voxels.Set({X,Y,Z}, Crystal ? Block::Crystal : Block::Shale);
-            }
-        }
+        Seed = 1729;
     }
-    for (const int X : {-16, 0})
-    {
-        for (const int Y : {-16, 0})
-        {
-            for (const int Z : {-16, 0})
-            {
-                RebuildChunk({X,Y,Z});
-            }
-        }
-    }
+    estratos::GenerateIsland(Voxels, static_cast<uint32>(Seed));
+    UpdateVisibleChunks(FIntVector::ZeroValue);
 
     auto* Sun = World.SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-50, -30, 0));
     Sun->GetLightComponent()->SetMobility(EComponentMobility::Movable);
@@ -171,10 +155,38 @@ void AIslandGameMode::RebuildChunk(FIntVector Origin)
         Existing->SetActorEnableCollision(false);
         Existing->Destroy();
     }
+    if (!IsChunkVisible(Origin)) { return; }
     if (AActor* Chunk = SpawnChunk(*GetWorld(), Voxels, {Origin.X, Origin.Y, Origin.Z}))
     {
         ChunkActors.Add(Origin, Chunk);
     }
+}
+
+bool AIslandGameMode::IsChunkVisible(FIntVector Origin) const
+{
+    constexpr int Radius = 2 * estratos::VoxelWorld::ChunkSize;
+    return FMath::Abs(Origin.X - ViewOrigin.X) <= Radius &&
+        FMath::Abs(Origin.Y - ViewOrigin.Y) <= Radius &&
+        FMath::Abs(Origin.Z - ViewOrigin.Z) <= Radius;
+}
+
+void AIslandGameMode::UpdateVisibleChunks(FIntVector Origin)
+{
+    ViewOrigin = Origin;
+    for (auto It = ChunkActors.CreateIterator(); It; ++It)
+    {
+        if (!IsChunkVisible(It.Key()))
+        {
+            It.Value()->SetActorEnableCollision(false);
+            It.Value()->Destroy();
+            It.RemoveCurrent();
+        }
+    }
+    Voxels.VisitChunkOrigins([this](Cell Chunk)
+    {
+        const FIntVector Key(Chunk.x, Chunk.y, Chunk.z);
+        if (IsChunkVisible(Key) && !ChunkActors.Contains(Key)) { RebuildChunk(Key); }
+    });
 }
 
 void AIslandGameMode::RefreshCell(Cell Position)
@@ -194,6 +206,8 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     auto* Player = GetWorld()->GetFirstPlayerController();
     auto* Character = Player ? Cast<AIslandCharacter>(Player->GetPawn()) : nullptr;
     if (!Character) { return; }
+    const FIntVector PlayerChunk = ChunkOrigin(CellAt(Character->GetActorLocation()));
+    if (PlayerChunk != ViewOrigin) { UpdateVisibleChunks(PlayerChunk); }
 
     if (Player->WasInputKeyJustPressed(EKeys::One)) { SelectedBlock = Block::Shale; }
     if (Player->WasInputKeyJustPressed(EKeys::Two)) { SelectedBlock = Block::Crystal; }
