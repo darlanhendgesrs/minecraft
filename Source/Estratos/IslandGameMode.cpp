@@ -7,6 +7,8 @@
 #include "Engine/PointLight.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "Components/CapsuleComponent.h"
+#include "InputCoreTypes.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "ProceduralMeshComponent.h"
@@ -46,7 +48,7 @@ struct FMeshSection
     }
 };
 
-void SpawnChunk(UWorld& World, const estratos::VoxelWorld& Voxels, Cell Origin)
+AActor* SpawnChunk(UWorld& World, const estratos::VoxelWorld& Voxels, Cell Origin)
 {
     FMeshSection Sections[2];
     estratos::VisitExposedChunkFaces(Voxels, Origin, [&Sections](Cell Position, Cell Normal, Block Material)
@@ -56,7 +58,7 @@ void SpawnChunk(UWorld& World, const estratos::VoxelWorld& Voxels, Cell Origin)
     });
     if (Sections[0].Vertices.IsEmpty() && Sections[1].Vertices.IsEmpty())
     {
-        return;
+        return nullptr;
     }
 
     AActor* Chunk = World.SpawnActor<AActor>();
@@ -85,11 +87,26 @@ void SpawnChunk(UWorld& World, const estratos::VoxelWorld& Voxels, Cell Origin)
             Mesh->SetMaterial(Index, Tint);
         }
     }
+    return Chunk;
+}
+
+Cell CellAt(const FVector& Position)
+{
+    return {FMath::FloorToInt(Position.X / CellSize), FMath::FloorToInt(Position.Y / CellSize),
+            FMath::FloorToInt(Position.Z / CellSize)};
+}
+
+FIntVector ChunkOrigin(Cell Position)
+{
+    constexpr int Size = estratos::VoxelWorld::ChunkSize;
+    const auto Align = [](int Coordinate) { return Size * (Coordinate / Size - (Coordinate % Size < 0)); };
+    return {Align(Position.x), Align(Position.y), Align(Position.z)};
 }
 }
 
 AIslandGameMode::AIslandGameMode()
 {
+    PrimaryActorTick.bCanEverTick = true;
     DefaultPawnClass = AIslandCharacter::StaticClass();
 }
 
@@ -97,7 +114,6 @@ void AIslandGameMode::StartPlay()
 {
     Super::StartPlay();
     UWorld& World = *GetWorld();
-    estratos::VoxelWorld Voxels;
     for (int X = -10; X <= 10; ++X)
     {
         for (int Y = -8; Y <= 8; ++Y)
@@ -119,7 +135,7 @@ void AIslandGameMode::StartPlay()
         {
             for (const int Z : {-16, 0})
             {
-                SpawnChunk(World, Voxels, {X,Y,Z});
+                RebuildChunk({X,Y,Z});
             }
         }
     }
@@ -144,5 +160,65 @@ void AIslandGameMode::StartPlay()
         {
             Pawn->SetActorLocation(FVector(50, 50, 320), false, nullptr, ETeleportType::ResetPhysics);
         }
+    }
+}
+
+void AIslandGameMode::RebuildChunk(FIntVector Origin)
+{
+    if (TObjectPtr<AActor> Existing; ChunkActors.RemoveAndCopyValue(Origin, Existing))
+    {
+        Existing->SetActorEnableCollision(false);
+        Existing->Destroy();
+    }
+    if (AActor* Chunk = SpawnChunk(*GetWorld(), Voxels, {Origin.X, Origin.Y, Origin.Z}))
+    {
+        ChunkActors.Add(Origin, Chunk);
+    }
+}
+
+void AIslandGameMode::RefreshCell(Cell Position)
+{
+    const FIntVector Origin = ChunkOrigin(Position);
+    RebuildChunk(Origin);
+    for (const Cell Direction : {Cell{1,0,0}, Cell{-1,0,0}, Cell{0,1,0}, Cell{0,-1,0}, Cell{0,0,1}, Cell{0,0,-1}})
+    {
+        const FIntVector Neighbor = ChunkOrigin({Position.x+Direction.x, Position.y+Direction.y, Position.z+Direction.z});
+        if (Neighbor != Origin) { RebuildChunk(Neighbor); }
+    }
+}
+
+void AIslandGameMode::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    auto* Player = GetWorld()->GetFirstPlayerController();
+    auto* Character = Player ? Cast<AIslandCharacter>(Player->GetPawn()) : nullptr;
+    if (!Character) { return; }
+    const bool bRemove = Player->WasInputKeyJustPressed(EKeys::LeftMouseButton);
+    const bool bPlace = Player->WasInputKeyJustPressed(EKeys::RightMouseButton);
+    if (!bRemove && !bPlace) { return; }
+
+    FVector Eye;
+    FRotator View;
+    Player->GetPlayerViewPoint(Eye, View);
+    FHitResult Hit;
+    FCollisionQueryParams Query;
+    Query.AddIgnoredActor(Character);
+    if (!GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + View.Vector() * 600.f, ECC_Visibility, Query))
+    {
+        return;
+    }
+    const Cell Position = CellAt(Hit.ImpactPoint + Hit.ImpactNormal * (bRemove ? -1.f : 1.f));
+    if (bRemove)
+    {
+        if (Voxels.Set(Position, Block::Air)) { RefreshCell(Position); }
+        return;
+    }
+
+    const FVector Min = ToVector(Position) * CellSize;
+    const FBox NewBlock(Min, Min + FVector(CellSize));
+    if (Voxels.Get(Position) == Block::Air && !NewBlock.Intersect(Character->GetCapsuleComponent()->Bounds.GetBox()))
+    {
+        Voxels.Set(Position, Block::Shale);
+        RefreshCell(Position);
     }
 }
