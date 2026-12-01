@@ -17,7 +17,7 @@ Ao clicar em Play num projeto atualizado, o jogador aparece numa ilha, anda e pu
 | R05 | Implementado, Play pendente · Inventário rápido | Quebrar adiciona material. Construir gasta uma unidade. Seleção e quantidade aparecem no HUD. |
 | R06 | Implementado, Play pendente · Geração por semente | Uma semente produz a mesma ilha e os mesmos recursos na mesma versão do gerador. Chunks distantes podem ser carregados e descartados conforme o jogador se move. |
 | R07 | Implementado, Play pendente · Salvamento | Salvar versão do formato, semente, posição, inventário e edições. Reabrir recria o terreno e reaplica as edições, inclusive remoções. |
-| R08 | Progressão própria | Combinar materiais para construir um repetidor e ativar um posto distante. O HUD mostra a ligação concluída. |
+| R08 | Implementado, Play pendente · Progressão própria | Combinar materiais para construir um repetidor e ativar um posto distante. O HUD mostra a ligação concluída. |
 
 ## Arquitetura
 
@@ -39,3 +39,14 @@ c++ -std=c++17 -Wall -Wextra -Werror tests/voxel_world_test.cpp -o /tmp/voxel_wo
 ## R02 no Unreal 5.8
 
 Abra Estratos.uproject, aceite a compilação e pressione Play. Clique na janela de jogo e use WASD, mouse e Espaço para explorar a primeira ilha. O teste voxel_faces_test.cpp cobre faces internas e fronteiras entre chunks. A compilação do editor e a colisão ainda precisam ser verificadas no Unreal.
+
+## Teste de aceite da V1 no Unreal
+
+1. Abra Estratos.uproject, compile e pressione Play. Clique no jogo para capturar o mouse.
+2. Use WASD para mover, mouse para olhar e Espaço para pular. A mira fica no centro.
+3. Quebre dois cristais com o botão esquerdo e pressione C para fabricar um repetidor.
+4. Selecione rocha com 1 ou cristal com 2. Mire na face na borda da ilha e use o botão direito para estender uma ponte.
+5. Atravesse e pressione E junto ao posto. Confira a luz verde e a mensagem de vitória.
+6. Pressione K, encerre o Play e inicie novamente. Confira posição, inventário, a ponte, as remoções e a luz verde.
+
+O save local EstratosV1 é carregado no início. Para repetir do zero, feche a partida e remova o save local da pasta Saved/SaveGames.

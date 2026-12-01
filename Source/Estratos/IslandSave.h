@@ -15,6 +15,8 @@ public:
     UPROPERTY() FVector Position = FVector(50, 50, 320);
     UPROPERTY() int32 Shale = 8;
     UPROPERTY() int32 Crystal = 0;
+    UPROPERTY() bool bHasRepeater = false;
+    UPROPERTY() bool bSignalRestored = false;
     UPROPERTY() int32 Selected = 1;
     UPROPERTY() TMap<FIntVector, int32> Edits;
 };

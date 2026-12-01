@@ -28,6 +28,10 @@ private:
     bool WriteBlock(estratos::Cell Cell, estratos::Block Block);
     void UpdateVisibleChunks(FIntVector Origin);
     bool IsChunkVisible(FIntVector Origin) const;
+    bool bHasRepeater = false;
+    bool bSignalRestored = false;
+    UPROPERTY() TObjectPtr<class UPointLightComponent> BeaconLight;
+    void UpdateBeacon();
     int32 ShaleCount = 8;
     int32 CrystalCount = 0;
     estratos::Block SelectedBlock = estratos::Block::Shale;

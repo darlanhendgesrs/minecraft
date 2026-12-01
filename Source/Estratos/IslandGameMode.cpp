@@ -1,12 +1,16 @@
 #include "IslandGameMode.h"
 #include "IslandCharacter.h"
 #include "IslandSave.h"
+#include "IslandHUD.h"
 #include "Kismet/GameplayStatics.h"
 
 #include "Components/DirectionalLightComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/PointLight.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "Engine/Engine.h"
 #include "GameFramework/PlayerController.h"
@@ -23,6 +27,7 @@
 namespace
 {
 constexpr float CellSize = 100.f;
+const FVector BeaconPosition(1950, 50, 170);
 constexpr TCHAR SaveSlot[] = TEXT("EstratosV1");
 using estratos::Cell;
 using estratos::Block;
@@ -115,6 +120,7 @@ AIslandGameMode::AIslandGameMode()
 {
     PrimaryActorTick.bCanEverTick = true;
     DefaultPawnClass = AIslandCharacter::StaticClass();
+    HUDClass = AIslandHUD::StaticClass();
 }
 
 void AIslandGameMode::StartPlay()
@@ -137,6 +143,22 @@ void AIslandGameMode::StartPlay()
     FillComponent->SetAttenuationRadius(4000.f);
     FillComponent->SetIntensity(14000.f);
     FillComponent->SetCastShadows(false);
+
+    auto* Station = World.SpawnActor<AStaticMeshActor>(BeaconPosition, FRotator::ZeroRotator);
+    auto* Tower = Station->GetStaticMeshComponent();
+    Tower->SetMobility(EComponentMobility::Movable);
+    Tower->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Tower->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,
+        TEXT("/Engine/BasicShapes/Cylinder.Cylinder")));
+    Station->SetActorScale3D(FVector(.45, .45, 1.4));
+
+    auto* Beacon = World.SpawnActor<APointLight>(BeaconPosition + FVector(0,0,85), FRotator::ZeroRotator);
+    BeaconLight = CastChecked<UPointLightComponent>(Beacon->GetLightComponent());
+    BeaconLight->SetMobility(EComponentMobility::Movable);
+    BeaconLight->SetCastShadows(false);
+    BeaconLight->SetAttenuationRadius(600.f);
+    BeaconLight->SetIntensity(4500.f);
+    UpdateBeacon();
 
     if (auto* Player = World.GetFirstPlayerController())
     {
@@ -162,8 +184,11 @@ void AIslandGameMode::LoadProgress()
         CrystalCount = FMath::Max(0, Save->Crystal);
         SelectedBlock = Save->Selected == static_cast<int32>(Block::Crystal) ? Block::Crystal : Block::Shale;
         Edits = Save->Edits;
+        bHasRepeater = Save->bHasRepeater;
+        bSignalRestored = Save->bSignalRestored;
     }
     estratos::GenerateIsland(Voxels, static_cast<uint32>(Seed));
+    estratos::GenerateSignalIsland(Voxels);
     for (const auto& Edit : Edits)
     {
         if (Edit.Value >= static_cast<int32>(Block::Air) && Edit.Value <= static_cast<int32>(Block::Crystal))
@@ -182,6 +207,8 @@ void AIslandGameMode::SaveProgress(const FVector& Position) const
     Save->Crystal = CrystalCount;
     Save->Selected = static_cast<int32>(SelectedBlock);
     Save->Edits = Edits;
+    Save->bHasRepeater = bHasRepeater;
+    Save->bSignalRestored = bSignalRestored;
     const bool bSaved = UGameplayStatics::SaveGameToSlot(Save, SaveSlot, 0);
     if (GEngine)
     {
@@ -249,6 +276,11 @@ void AIslandGameMode::RefreshCell(Cell Position)
     }
 }
 
+void AIslandGameMode::UpdateBeacon()
+{
+    BeaconLight->SetLightColor(bSignalRestored ? FColor::Green : FColor(255, 110, 30));
+}
+
 void AIslandGameMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
@@ -265,6 +297,27 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         GEngine->AddOnScreenDebugMessage(1, .2f, FColor::Cyan,
             FString::Printf(TEXT("1 Rocha: %d | 2 Cristal: %d | Selecionado: %s"),
                 ShaleCount, CrystalCount, SelectedBlock == Block::Shale ? TEXT("Rocha") : TEXT("Cristal")));
+    }
+    if (!bHasRepeater && !bSignalRestored && ShaleCount >= 2 && CrystalCount >= 2 &&
+        Player->WasInputKeyJustPressed(EKeys::C))
+    {
+        ShaleCount -= 2;
+        CrystalCount -= 2;
+        bHasRepeater = true;
+    }
+    if (bHasRepeater && FVector::Dist(Character->GetActorLocation(), BeaconPosition) < 225.f &&
+        Player->WasInputKeyJustPressed(EKeys::E))
+    {
+        bHasRepeater = false;
+        bSignalRestored = true;
+        UpdateBeacon();
+    }
+    if (GEngine)
+    {
+        const TCHAR* Goal = bSignalRestored ? TEXT("Sinal restabelecido! K: salvar.") :
+            bHasRepeater ? TEXT("Construa uma ponte e use E junto ao posto. K: salvar.") :
+            TEXT("C: fabricar repetidor (2 cristais + 2 rochas). K: salvar.");
+        GEngine->AddOnScreenDebugMessage(2, .2f, bSignalRestored ? FColor::Green : FColor::White, Goal);
     }
     if (Player->WasInputKeyJustPressed(EKeys::K)) { SaveProgress(Character->GetActorLocation()); }
     const bool bRemove = Player->WasInputKeyJustPressed(EKeys::LeftMouseButton);
