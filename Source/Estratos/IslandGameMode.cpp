@@ -1,6 +1,6 @@
 #include "IslandGameMode.h"
+#include "IslandCharacter.h"
 
-#include "Camera/CameraActor.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/DirectionalLight.h"
@@ -90,7 +90,7 @@ void SpawnChunk(UWorld& World, const estratos::VoxelWorld& Voxels, Cell Origin)
 
 AIslandGameMode::AIslandGameMode()
 {
-    DefaultPawnClass = nullptr;
+    DefaultPawnClass = AIslandCharacter::StaticClass();
 }
 
 void AIslandGameMode::StartPlay()
@@ -134,10 +134,15 @@ void AIslandGameMode::StartPlay()
     FillComponent->SetIntensity(14000.f);
     FillComponent->SetCastShadows(false);
 
-    const FVector CameraPosition(-1950, -1600, 1450);
-    auto* Camera = World.SpawnActor<ACameraActor>(CameraPosition, (-CameraPosition).Rotation());
     if (auto* Player = World.GetFirstPlayerController())
     {
-        Player->SetViewTarget(Camera);
+        if (!Player->GetPawn())
+        {
+            RestartPlayerAtTransform(Player, FTransform(FVector(50, 50, 320)));
+        }
+        if (auto* Pawn = Player->GetPawn())
+        {
+            Pawn->SetActorLocation(FVector(50, 50, 320), false, nullptr, ETeleportType::ResetPhysics);
+        }
     }
 }
