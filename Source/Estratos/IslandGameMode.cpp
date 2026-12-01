@@ -1,5 +1,7 @@
 #include "IslandGameMode.h"
 #include "IslandCharacter.h"
+#include "IslandSave.h"
+#include "Kismet/GameplayStatics.h"
 
 #include "Components/DirectionalLightComponent.h"
 #include "Components/PointLightComponent.h"
@@ -21,6 +23,7 @@
 namespace
 {
 constexpr float CellSize = 100.f;
+constexpr TCHAR SaveSlot[] = TEXT("EstratosV1");
 using estratos::Cell;
 using estratos::Block;
 
@@ -122,8 +125,8 @@ void AIslandGameMode::StartPlay()
     {
         Seed = 1729;
     }
-    estratos::GenerateIsland(Voxels, static_cast<uint32>(Seed));
-    UpdateVisibleChunks(FIntVector::ZeroValue);
+    LoadProgress();
+    UpdateVisibleChunks(ChunkOrigin(CellAt(ResumePosition)));
 
     auto* Sun = World.SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-50, -30, 0));
     Sun->GetLightComponent()->SetMobility(EComponentMobility::Movable);
@@ -139,13 +142,59 @@ void AIslandGameMode::StartPlay()
     {
         if (!Player->GetPawn())
         {
-            RestartPlayerAtTransform(Player, FTransform(FVector(50, 50, 320)));
+            RestartPlayerAtTransform(Player, FTransform(ResumePosition));
         }
         if (auto* Pawn = Player->GetPawn())
         {
-            Pawn->SetActorLocation(FVector(50, 50, 320), false, nullptr, ETeleportType::ResetPhysics);
+            Pawn->SetActorLocation(ResumePosition, false, nullptr, ETeleportType::ResetPhysics);
         }
     }
+}
+
+void AIslandGameMode::LoadProgress()
+{
+    auto* Save = Cast<UIslandSave>(UGameplayStatics::LoadGameFromSlot(SaveSlot, 0));
+    if (Save && Save->Version == 1)
+    {
+        Seed = Save->Seed;
+        ResumePosition = Save->Position;
+        ShaleCount = FMath::Max(0, Save->Shale);
+        CrystalCount = FMath::Max(0, Save->Crystal);
+        SelectedBlock = Save->Selected == static_cast<int32>(Block::Crystal) ? Block::Crystal : Block::Shale;
+        Edits = Save->Edits;
+    }
+    estratos::GenerateIsland(Voxels, static_cast<uint32>(Seed));
+    for (const auto& Edit : Edits)
+    {
+        if (Edit.Value >= static_cast<int32>(Block::Air) && Edit.Value <= static_cast<int32>(Block::Crystal))
+        {
+            Voxels.Set({Edit.Key.X, Edit.Key.Y, Edit.Key.Z}, static_cast<Block>(Edit.Value));
+        }
+    }
+}
+
+void AIslandGameMode::SaveProgress(const FVector& Position) const
+{
+    auto* Save = CastChecked<UIslandSave>(UGameplayStatics::CreateSaveGameObject(UIslandSave::StaticClass()));
+    Save->Seed = Seed;
+    Save->Position = Position;
+    Save->Shale = ShaleCount;
+    Save->Crystal = CrystalCount;
+    Save->Selected = static_cast<int32>(SelectedBlock);
+    Save->Edits = Edits;
+    const bool bSaved = UGameplayStatics::SaveGameToSlot(Save, SaveSlot, 0);
+    if (GEngine)
+    {
+        GEngine->AddOnScreenDebugMessage(3, 3.f, bSaved ? FColor::Green : FColor::Red,
+            bSaved ? TEXT("Progresso salvo.") : TEXT("Falha ao salvar."));
+    }
+}
+
+bool AIslandGameMode::WriteBlock(Cell Position, Block Material)
+{
+    if (!Voxels.Set(Position, Material)) { return false; }
+    Edits.Add(FIntVector(Position.x, Position.y, Position.z), static_cast<int32>(Material));
+    return true;
 }
 
 void AIslandGameMode::RebuildChunk(FIntVector Origin)
@@ -217,6 +266,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
             FString::Printf(TEXT("1 Rocha: %d | 2 Cristal: %d | Selecionado: %s"),
                 ShaleCount, CrystalCount, SelectedBlock == Block::Shale ? TEXT("Rocha") : TEXT("Cristal")));
     }
+    if (Player->WasInputKeyJustPressed(EKeys::K)) { SaveProgress(Character->GetActorLocation()); }
     const bool bRemove = Player->WasInputKeyJustPressed(EKeys::LeftMouseButton);
     const bool bPlace = Player->WasInputKeyJustPressed(EKeys::RightMouseButton);
     if (!bRemove && !bPlace) { return; }
@@ -235,7 +285,9 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     if (bRemove)
     {
         const Block Removed = Voxels.Get(Position);
-        if (Voxels.Set(Position, Block::Air))
+        // Keep the respawn surface available after terrain edits.
+        if (Position.x == 0 && Position.y == 0 && Position.z == 1) { return; }
+        if (WriteBlock(Position, Block::Air))
         {
             ++(Removed == Block::Crystal ? CrystalCount : ShaleCount);
             RefreshCell(Position);
@@ -248,7 +300,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     int32& Supply = SelectedBlock == Block::Crystal ? CrystalCount : ShaleCount;
     if (Supply > 0 && Voxels.Get(Position) == Block::Air && !NewBlock.Intersect(Character->GetCapsuleComponent()->Bounds.GetBox()))
     {
-        Voxels.Set(Position, SelectedBlock);
+        WriteBlock(Position, SelectedBlock);
         --Supply;
         RefreshCell(Position);
     }

@@ -21,6 +21,11 @@ private:
     void RebuildChunk(FIntVector Origin);
     FIntVector ViewOrigin = FIntVector::ZeroValue;
     int32 Seed = 1729;
+    FVector ResumePosition = FVector(50, 50, 320);
+    TMap<FIntVector, int32> Edits;
+    void LoadProgress();
+    void SaveProgress(const FVector& Position) const;
+    bool WriteBlock(estratos::Cell Cell, estratos::Block Block);
     void UpdateVisibleChunks(FIntVector Origin);
     bool IsChunkVisible(FIntVector Origin) const;
     int32 ShaleCount = 8;
