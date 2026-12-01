@@ -1,4 +1,4 @@
-#include "../src/voxel_world.h"
+#include "../Source/Estratos/voxel_world.h"
 
 #include <cassert>
 #include <iostream>
