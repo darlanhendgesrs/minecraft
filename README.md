@@ -129,6 +129,18 @@ F371 · Mapa em M, Play pendente. O mapa mostra em verde os chunks sobre os quai
 
 F372 · Orientação, Play pendente. O HUD mostra o rumo (incluindo leste e nordeste), posição em blocos e instrução para virar em direção ao destino. N alterna entre o posto e a caverna quando ela existe na revisão do mundo. No mapa, norte fica para cima e leste para a direita.
 
+### Auditoria automatizada no Unreal 5.8
+
+Feche o editor para liberar o build e rode no PowerShell, na pasta do projeto:
+
+```powershell
+powershell -NoProfile -File .\Tools\Test-Estratos.ps1
+```
+
+O script compila e inicia uma partida de teste sem janela de jogo renderizada. Para reaproveitar um build Development já atualizado, use `-SkipBuild`. O cenário `frontier_walk` usa semente fixa e ignora o save pessoal. Ele posiciona o personagem em uma área de teste e usa a movimentação normal para caminhar a leste. Verifica se o chão sustenta o personagem, se ele cruza a borda do chunk, se a expansão gera a coluna seguinte e se o mapa registra a visita.
+
+O script mostra as linhas `ESTRATOS_AUDIT` com comandos, verificações e resultado. O log completo, com o commit no nome, fica em `Saved/Logs/EstratosAudit-*.log`. Timeout, falha de build, saída com erro ou ausência de PASS resultam em falha. O primeiro cenário audita movimento, colisão, geração e descoberta no mapa. Aparência, luz e legibilidade do HUD continuam sujeitos a teste visual.
+
 ### Fluxo de implementação
 
 1. Escolher o próximo item e registrar dependências e critério de aceite.

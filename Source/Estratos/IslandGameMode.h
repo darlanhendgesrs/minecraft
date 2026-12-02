@@ -25,6 +25,13 @@ public:
     bool IsCaveWaypointSelected() const { return bCaveWaypoint; }
 
 private:
+    bool bAuditFrontier = false;
+    bool bAuditStartedWalking = false;
+    bool bAuditFinished = false;
+    bool bAuditFrontierInitiallyAbsent = false;
+    float AuditElapsed = 0.f;
+    void TickFrontierAudit(class AIslandCharacter* Character, float DeltaSeconds);
+    void FinishFrontierAudit(bool bPassed, const TCHAR* Reason);
     estratos::VoxelWorld Voxels;
     UPROPERTY() TSet<FIntPoint> ExploredColumns;
     FIntPoint PlayerMapColumn = FIntPoint(0, 0);

@@ -22,6 +22,7 @@
 #include "Components/CapsuleComponent.h"
 #include "InputCoreTypes.h"
 #include "Misc/CommandLine.h"
+#include "HAL/PlatformMisc.h"
 #include "Misc/Parse.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -168,8 +169,29 @@ void AIslandGameMode::StartPlay()
     {
         Seed = 1729;
     }
-    LoadProgress();
+    bAuditFrontier = FParse::Param(FCommandLine::Get(), TEXT("EstratosAuditFrontier"));
+    if (bAuditFrontier)
+    {
+        Seed = 1729;
+        ResumePosition = FVector(2950, 50, 230);
+        estratos::GenerateIsland(Voxels, static_cast<uint32>(Seed));
+        estratos::GrowForest(Voxels, static_cast<uint32>(Seed));
+        estratos::GenerateSignalIsland(Voxels);
+        UE_LOG(LogTemp, Display, TEXT("ESTRATOS_AUDIT START scenario=frontier_walk seed=%d revision=%d"), Seed, TerrainRevision);
+        UE_LOG(LogTemp, Display, TEXT("ESTRATOS_AUDIT COMMAND spawn fixture_block_x=29 target_block_x=40"));
+    }
+    else
+    {
+        LoadProgress();
+    }
     UpdateVisibleChunks(ChunkOrigin(CellAt(ResumePosition)));
+
+    if (bAuditFrontier)
+    {
+        bAuditFrontierInitiallyAbsent = Voxels.Get({48, 0, -3}) == Block::Air;
+        UE_LOG(LogTemp, Display, TEXT("ESTRATOS_AUDIT CHECK frontier_initially_absent=%d"),
+            bAuditFrontierInitiallyAbsent ? 1 : 0);
+    }
 
     World.SpawnActor<ASkyAtmosphere>(FVector(0, 0, -10000), FRotator::ZeroRotator);
     SunActor = World.SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-38, 155, 0));
@@ -544,6 +566,62 @@ void AIslandGameMode::UpdateDayLighting()
     LocalFill->SetIntensity(static_cast<float>(1000.0 + 13000.0 * Light.daylight));
 }
 
+void AIslandGameMode::FinishFrontierAudit(bool bPassed, const TCHAR* Reason)
+{
+    bAuditFinished = true;
+    UE_LOG(LogTemp, Display, TEXT("ESTRATOS_AUDIT RESULT %s scenario=frontier_walk reason=%s"),
+        bPassed ? TEXT("PASS") : TEXT("FAIL"), Reason);
+    FPlatformMisc::RequestExit(false);
+}
+
+void AIslandGameMode::TickFrontierAudit(AIslandCharacter* Character, float DeltaSeconds)
+{
+    if (bAuditFinished) { return; }
+    AuditElapsed += DeltaSeconds;
+    if (AuditElapsed > 15.f)
+    {
+        UE_LOG(LogTemp, Display, TEXT("ESTRATOS_AUDIT STATE position=%s"),
+            Character ? *Character->GetActorLocation().ToString() : TEXT("no_pawn"));
+        FinishFrontierAudit(false, TEXT("timeout"));
+        return;
+    }
+    if (!Character) { return; }
+    if (!bAuditFrontierInitiallyAbsent)
+    {
+        FinishFrontierAudit(false, TEXT("frontier_already_generated"));
+        return;
+    }
+
+    const FVector Position = Character->GetActorLocation();
+    const bool bGrounded = Character->GetCharacterMovement()->IsMovingOnGround();
+    if (!bAuditStartedWalking)
+    {
+        if (!bGrounded) { return; }
+        bAuditStartedWalking = true;
+        UE_LOG(LogTemp, Display, TEXT("ESTRATOS_AUDIT COMMAND walk direction=east start=%s"), *Position.ToString());
+    }
+    if (!bGrounded || Position.X < 2800.0)
+    {
+        UE_LOG(LogTemp, Display, TEXT("ESTRATOS_AUDIT STATE position=%s grounded=%d"), *Position.ToString(), bGrounded ? 1 : 0);
+        FinishFrontierAudit(false, TEXT("lost_ground_or_respawned"));
+        return;
+    }
+    if (Position.X >= 4050.0)
+    {
+        const FIntVector Current = ChunkOrigin(CellAt(Position));
+        const bool bCrossed = Current.X == 32;
+        const bool bGenerated = Voxels.Get({48, 0, -3}) != Block::Air;
+        const bool bTracked = ExploredColumns.Contains(FIntPoint(Current.X, Current.Y));
+        UE_LOG(LogTemp, Display,
+            TEXT("ESTRATOS_AUDIT CHECK position=%s chunk_x=%d new_frontier=%d visited=%d grounded=1"),
+            *Position.ToString(), Current.X, bGenerated ? 1 : 0, bTracked ? 1 : 0);
+        FinishFrontierAudit(bCrossed && bGenerated && bTracked,
+            bCrossed && bGenerated && bTracked ? TEXT("checks_passed") : TEXT("frontier_or_map_check_failed"));
+        return;
+    }
+    Character->AddMovementInput(FVector::ForwardVector, 1.f);
+}
+
 void AIslandGameMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
@@ -556,7 +634,11 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     }
     auto* Player = GetWorld()->GetFirstPlayerController();
     auto* Character = Player ? Cast<AIslandCharacter>(Player->GetPawn()) : nullptr;
-    if (!Character) { return; }
+    if (!Character)
+    {
+        if (bAuditFrontier) { TickFrontierAudit(nullptr, DeltaSeconds); }
+        return;
+    }
     const FIntVector PlayerChunk = ChunkOrigin(CellAt(Character->GetActorLocation()));
     if (PlayerChunk != ViewOrigin) { UpdateVisibleChunks(PlayerChunk); }
     PlayerMapColumn = FIntPoint(PlayerChunk.X, PlayerChunk.Y);
@@ -566,6 +648,11 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     if (HasCaveWaypoint() && Player->WasInputKeyJustPressed(EKeys::N)) { bCaveWaypoint = !bCaveWaypoint; }
     UpdateFrontierPrefetch();
     LoadNextPendingChunk();
+    if (bAuditFrontier)
+    {
+        TickFrontierAudit(Character, DeltaSeconds);
+        return;
+    }
 
     if (Player->WasInputKeyJustPressed(EKeys::One)) { SelectedBlock = Block::Shale; }
     if (Player->WasInputKeyJustPressed(EKeys::Two)) { SelectedBlock = Block::Crystal; }
