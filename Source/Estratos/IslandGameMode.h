@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Async/Future.h"
 #include "day_cycle.h"
+#include "field_tools.h"
 #include "island_terrain.h"
 #include "GameFramework/GameModeBase.h"
 #include "voxel_faces.h"
@@ -23,6 +24,9 @@ public:
     FIntPoint GetPlayerMapColumn() const { return PlayerMapColumn; }
     bool HasCaveWaypoint() const { return TerrainRevision >= 3; }
     bool IsCaveWaypointSelected() const { return bCaveWaypoint; }
+
+    bool IsInventoryOpen() const { return bInventoryOpen; }
+    TArray<FString> DescribeInventory() const;
 
 private:
     bool bLogDebugEvents = false;
@@ -79,6 +83,18 @@ private:
     bool bSignalRestored = false;
     UPROPERTY() TObjectPtr<class UPointLightComponent> BeaconLight;
     void UpdateBeacon();
+    bool bInventoryOpen = false;
+    bool bHasAxe = false;
+    bool bHasPickaxe = false;
+    estratos::Tool EquippedTool = estratos::Tool::Hand;
+    TMap<FIntVector, float> PlantedSaplings;
+    FIntVector MiningTarget = FIntVector::ZeroValue;
+    estratos::Block MiningBlock = estratos::Block::Air;
+    float MiningElapsed = 0.f;
+    void UpdateSaplings(const class AIslandCharacter& Character, float DeltaSeconds);
+    bool TryPlantSapling(estratos::Cell Position);
+    bool ContinueMining(estratos::Cell Position, estratos::Block Block, float DeltaSeconds);
+    void UpdateInventoryControls(class APlayerController& Player);
     int32 ShaleCount = 8;
     int32 CrystalCount = 0;
     int32 WoodCount = 0;

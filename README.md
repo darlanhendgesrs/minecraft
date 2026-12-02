@@ -155,13 +155,32 @@ Para uma partida manual, inclua `-EstratosDebug` nos argumentos de execução do
 
 ### Recursos da floresta
 
-R11 · Coleta e inventário, Play pendente. Quebrar um tronco dá uma madeira. Folhas têm chance determinística de dar uma muda, definida pela semente e pela posição do bloco. Madeira e mudas aparecem no HUD e são preservadas ao salvar com K e reabrir. Saves anteriores começam com zero dos dois recursos. Plantio e uso da madeira entram em outros requisitos.
+R11 · Coleta e inventário, Play pendente. Quebrar um tronco dá uma madeira. Folhas têm chance determinística de dar uma muda, definida pela semente e pela posição do bloco. Madeira e mudas aparecem no HUD e são preservadas ao salvar com K e reabrir. Saves anteriores começam com zero dos dois recursos. Plantio e uso da madeira estão no lote de ferramentas abaixo.
 
 Para validar, quebre um tronco, colete ao menos uma muda e salve. Reinicie o Play e confira as quantidades e os blocos removidos. Com `-EstratosDebug`, filtre `event=block_drop`, `event=save_write` e `event=save_load` para acompanhar os saldos.
+
+### Lote de exploração e ferramentas
+
+Estes dez itens estão implementados. O teste C++ cobre receitas, eficiência e a geometria de árvores plantadas. A compilação e o Play no Unreal 5.8 ainda precisam ser validados.
+
+| ID mestre | Entrega para verificar no Play |
+| --- | --- |
+| F079 | Mire no topo de rocha ou grama e pressione G. Uma muda é consumida; se houver espaço, a árvore cresce em 12 segundos enquanto a região estiver próxima. |
+| F111 | I abre o inventário com rocha, cristal, madeira, mudas e ferramentas. |
+| F113 | 1, 2 e 3 selecionam rocha, cristal e madeira. O botão direito coloca o bloco selecionado. |
+| F114 | A roda do mouse percorre os mesmos materiais nos dois sentidos. |
+| F120 | 5, 6 e 7 equipam mão, machado e picareta. Ferramentas devem ser fabricadas primeiro. |
+| F124 | O inventário mostra os usos e as propriedades do material selecionado. |
+| F128 | Segurar o botão esquerdo extrai o bloco após o tempo do material; soltar ou mudar a mira cancela o progresso anterior. |
+| F130 | Machado acelera troncos; picareta acelera rocha e cristal. |
+| F151 | L fabrica uma picareta por 1 madeira e 2 rochas. |
+| F152 | J fabrica um machado por 2 madeiras e 1 rocha. |
+
+K salva as ferramentas, o equipamento, o material selecionado, as mudas em crescimento e a geometria editada. Falta de ingredientes ou ferramenta já fabricada não desconta recursos. Com diagnóstico ligado, filtre `event=tool_craft`, `event=tool_equip`, `event=mining_start`, `event=sapling_plant` e `event=sapling_grow`. O cenário automatizado atual continua cobrindo a caminhada; este lote não acrescenta um cenário de Play automatizado.
 
 ### Fluxo de implementação
 
 1. Escolher o próximo item e registrar dependências e critério de aceite.
-2. Implementar em mudanças pequenas e publicar commits diretamente na `main`.
+2. Implementar em mudanças pequenas. Para este lote, enviar os dez itens juntos em um PR contra a `main`.
 3. Rodar os testes C++ aplicáveis. Para mudanças que afetam o jogo, validar a compilação e o Play no Unreal 5.8.
 4. Atualizar o status no README. Marcar **OK** após validar o aceite e registrar a evidência; quando depender do editor, anotar **Play pendente**.

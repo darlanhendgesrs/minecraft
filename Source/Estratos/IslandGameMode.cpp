@@ -46,6 +46,26 @@ constexpr TCHAR SaveSlot[] = TEXT("EstratosV1");
 using estratos::Cell;
 using estratos::Block;
 
+const TCHAR* ToolLabel(estratos::Tool Tool)
+{
+    switch (Tool)
+    {
+        case estratos::Tool::Axe: return TEXT("Machado");
+        case estratos::Tool::Pickaxe: return TEXT("Picareta");
+        default: return TEXT("Mao");
+    }
+}
+
+const TCHAR* MaterialLabel(Block Material)
+{
+    switch (Material)
+    {
+        case Block::Crystal: return TEXT("Cristal");
+        case Block::Bark: return TEXT("Madeira");
+        default: return TEXT("Rocha");
+    }
+}
+
 FVector ToVector(Cell CellPosition)
 {
     return FVector(CellPosition.x, CellPosition.y, CellPosition.z);
@@ -277,7 +297,13 @@ void AIslandGameMode::LoadProgress()
         CrystalCount = FMath::Max(0, Save->Crystal);
         WoodCount = FMath::Max(0, Save->Wood);
         SaplingCount = FMath::Max(0, Save->Saplings);
-        SelectedBlock = Save->Selected == static_cast<int32>(Block::Crystal) ? Block::Crystal : Block::Shale;
+        bHasAxe = Save->bHasAxe;
+        bHasPickaxe = Save->bHasPickaxe;
+        if (bHasAxe && Save->Tool == static_cast<int32>(estratos::Tool::Axe)) { EquippedTool = estratos::Tool::Axe; }
+        if (bHasPickaxe && Save->Tool == static_cast<int32>(estratos::Tool::Pickaxe)) { EquippedTool = estratos::Tool::Pickaxe; }
+        PlantedSaplings = Save->PlantedSaplings;
+        if (Save->Selected == static_cast<int32>(Block::Crystal)) { SelectedBlock = Block::Crystal; }
+        if (Save->Selected == static_cast<int32>(Block::Bark)) { SelectedBlock = Block::Bark; }
         Edits = Save->Edits;
         ExploredColumns = Save->ExploredColumns;
         bHasRepeater = Save->bHasRepeater;
@@ -291,7 +317,7 @@ void AIslandGameMode::LoadProgress()
         Seed, TerrainRevision, Edits.Num(), ExploredColumns.Num(), WoodCount, SaplingCount);
     for (const auto& Edit : Edits)
     {
-        if (Edit.Value >= static_cast<int32>(Block::Air) && Edit.Value <= static_cast<int32>(Block::Crystal))
+        if (Edit.Value >= static_cast<int32>(Block::Air) && Edit.Value <= static_cast<int32>(Block::Leaves))
         {
             Voxels.Set({Edit.Key.X, Edit.Key.Y, Edit.Key.Z}, static_cast<Block>(Edit.Value));
         }
@@ -309,6 +335,10 @@ void AIslandGameMode::SaveProgress(const FVector& Position) const
     Save->Crystal = CrystalCount;
     Save->Wood = WoodCount;
     Save->Saplings = SaplingCount;
+    Save->bHasAxe = bHasAxe;
+    Save->bHasPickaxe = bHasPickaxe;
+    Save->Tool = static_cast<int32>(EquippedTool);
+    Save->PlantedSaplings = PlantedSaplings;
     Save->Selected = static_cast<int32>(SelectedBlock);
     Save->Edits = Edits;
     Save->ExploredColumns = ExploredColumns;
@@ -650,6 +680,156 @@ void AIslandGameMode::TickFrontierAudit(AIslandCharacter* Character, float Delta
     Character->AddMovementInput(FVector::ForwardVector, 1.f);
 }
 
+TArray<FString> AIslandGameMode::DescribeInventory() const
+{
+    const TCHAR* Detail = SelectedBlock == Block::Crystal ? TEXT("Material de sinal; picareta acelera a coleta") :
+        SelectedBlock == Block::Bark ? TEXT("Material de ferramentas; machado acelera a coleta") :
+        TEXT("Material de construcao; picareta acelera a coleta");
+    return {
+        FString::Printf(TEXT("1 Rocha: %d | bloco de construcao"), ShaleCount),
+        FString::Printf(TEXT("2 Cristal: %d | construcoes e repetidor"), CrystalCount),
+        FString::Printf(TEXT("3 Madeira: %d | blocos e ferramentas"), WoodCount),
+        FString::Printf(TEXT("Mudas: %d | G planta no topo de um bloco de solo"), SaplingCount),
+        FString::Printf(TEXT("Equipado: %s | 5 Mao, 6 Machado, 7 Picareta"), ToolLabel(EquippedTool)),
+        FString::Printf(TEXT("J Machado | 2 madeiras + 1 rocha | %s"), bHasAxe ? TEXT("fabricado") : TEXT("disponivel para fabricar")),
+        FString::Printf(TEXT("L Picareta | 1 madeira + 2 rochas | %s"), bHasPickaxe ? TEXT("fabricada") : TEXT("disponivel para fabricar")),
+        FString::Printf(TEXT("Selecionado: %s | %s"), MaterialLabel(SelectedBlock), Detail)
+    };
+}
+
+void AIslandGameMode::UpdateInventoryControls(APlayerController& Player)
+{
+    if (Player.WasInputKeyJustPressed(EKeys::I))
+    {
+        bInventoryOpen = !bInventoryOpen;
+        if (bInventoryOpen) { bMapOpen = false; }
+    }
+    if (Player.WasInputKeyJustPressed(EKeys::One)) { SelectedBlock = Block::Shale; }
+    if (Player.WasInputKeyJustPressed(EKeys::Two)) { SelectedBlock = Block::Crystal; }
+    if (Player.WasInputKeyJustPressed(EKeys::Three)) { SelectedBlock = Block::Bark; }
+    const int32 Scroll = int32(Player.WasInputKeyJustPressed(EKeys::MouseScrollUp)) -
+        int32(Player.WasInputKeyJustPressed(EKeys::MouseScrollDown));
+    if (Scroll != 0)
+    {
+        constexpr Block Slots[] = {Block::Shale, Block::Crystal, Block::Bark};
+        const int32 Selected = SelectedBlock == Block::Shale ? 0 : (SelectedBlock == Block::Crystal ? 1 : 2);
+        SelectedBlock = Slots[(Selected + Scroll + 3) % 3];
+    }
+
+    using estratos::Tool;
+    const auto Before = EquippedTool;
+    if (Player.WasInputKeyJustPressed(EKeys::Five)) { EquippedTool = Tool::Hand; }
+    if (bHasAxe && Player.WasInputKeyJustPressed(EKeys::Six)) { EquippedTool = Tool::Axe; }
+    if (bHasPickaxe && Player.WasInputKeyJustPressed(EKeys::Seven)) { EquippedTool = Tool::Pickaxe; }
+    if (Player.WasInputKeyJustPressed(EKeys::J))
+    {
+        const bool bCrafted = estratos::CraftTool(Tool::Axe, bHasAxe, WoodCount, ShaleCount);
+        if (bCrafted) { EquippedTool = Tool::Axe; }
+        ESTRATOS_DEBUG(TEXT("event=tool_craft item=axe success=%d wood=%d rock=%d"), bCrafted, WoodCount, ShaleCount);
+        if (GEngine && !bCrafted) { GEngine->AddOnScreenDebugMessage(8, 2.f, FColor::Yellow, TEXT("Requer 2 madeiras e 1 rocha ou ja fabricado.")); }
+    }
+    if (Player.WasInputKeyJustPressed(EKeys::L))
+    {
+        const bool bCrafted = estratos::CraftTool(Tool::Pickaxe, bHasPickaxe, WoodCount, ShaleCount);
+        if (bCrafted) { EquippedTool = Tool::Pickaxe; }
+        ESTRATOS_DEBUG(TEXT("event=tool_craft item=pickaxe success=%d wood=%d rock=%d"), bCrafted, WoodCount, ShaleCount);
+        if (GEngine && !bCrafted) { GEngine->AddOnScreenDebugMessage(8, 2.f, FColor::Yellow, TEXT("Requer 1 madeira e 2 rochas ou ja fabricada.")); }
+    }
+    if (Before != EquippedTool)
+    {
+        MiningBlock = Block::Air;
+        ESTRATOS_DEBUG(TEXT("event=tool_equip tool=%d"), static_cast<int32>(EquippedTool));
+    }
+}
+
+bool AIslandGameMode::TryPlantSapling(Cell Position)
+{
+    const FIntVector Key(Position.x, Position.y, Position.z);
+    const auto Soil = Voxels.Get({Position.x, Position.y, Position.z - 1});
+    if (SaplingCount <= 0 || PlantedSaplings.Contains(Key) || Voxels.Get(Position) != Block::Air ||
+        (Soil != Block::Grass && Soil != Block::Shale))
+    {
+        ESTRATOS_DEBUG(TEXT("event=sapling_plant result=rejected position=%s"), *Key.ToString());
+        return false;
+    }
+    PlantedSaplings.Add(Key, 12.f);
+    --SaplingCount;
+    ESTRATOS_DEBUG(TEXT("event=sapling_plant result=ok position=%s balance=%d"), *Key.ToString(), SaplingCount);
+    return true;
+}
+
+void AIslandGameMode::UpdateSaplings(const AIslandCharacter& Character, float DeltaSeconds)
+{
+    const FBox PlayerBounds = Character.GetCapsuleComponent()->Bounds.GetBox();
+    for (auto It = PlantedSaplings.CreateIterator(); It; ++It)
+    {
+        const auto Root = It.Key();
+        const Cell Position{Root.X, Root.Y, Root.Z};
+        if (!IsChunkVisible(ChunkOrigin(Position))) { continue; }
+        const auto Soil = Voxels.Get({Position.x, Position.y, Position.z - 1});
+        if (Soil != Block::Grass && Soil != Block::Shale)
+        {
+            ++SaplingCount;
+            It.RemoveCurrent();
+            continue;
+        }
+        It.Value() = FMath::Max(0.f, It.Value() - DeltaSeconds);
+        if (It.Value() > 0) { continue; }
+
+        bool bCanGrow = true;
+        estratos::VisitPlantedTree(Position, [&](Cell Target, Block)
+        {
+            const FVector Min = ToVector(Target) * CellSize;
+            bCanGrow &= Voxels.Get(Target) == Block::Air &&
+                !FBox(Min, Min + FVector(CellSize)).Intersect(PlayerBounds);
+        });
+        if (!bCanGrow) { continue; }
+        TSet<FIntVector> ChangedChunks;
+        estratos::VisitPlantedTree(Position, [&](Cell Target, Block Material)
+        {
+            if (WriteBlock(Target, Material))
+            {
+                ChangedChunks.Add(ChunkOrigin(Target));
+                constexpr Cell Neighbors[] = {{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
+                for (const Cell Offset : Neighbors)
+                {
+                    ChangedChunks.Add(ChunkOrigin({Target.x+Offset.x, Target.y+Offset.y, Target.z+Offset.z}));
+                }
+            }
+        });
+        for (const FIntVector Chunk : ChangedChunks) { RebuildChunk(Chunk); }
+        ESTRATOS_DEBUG(TEXT("event=sapling_grow position=%s"), *Root.ToString());
+        It.RemoveCurrent();
+    }
+}
+
+bool AIslandGameMode::ContinueMining(Cell Position, Block Material, float DeltaSeconds)
+{
+    if (Material == Block::Air) { MiningBlock = Block::Air; return false; }
+    const FIntVector Target(Position.x, Position.y, Position.z);
+    if (MiningBlock != Material || MiningTarget != Target)
+    {
+        MiningBlock = Material;
+        MiningTarget = Target;
+        MiningElapsed = 0.f;
+        ESTRATOS_DEBUG(TEXT("event=mining_start target=%s tool=%d seconds=%.2f"),
+            *Target.ToString(), static_cast<int32>(EquippedTool), estratos::MiningSeconds(Material, EquippedTool));
+    }
+    MiningElapsed += DeltaSeconds;
+    const double Required = estratos::MiningSeconds(Material, EquippedTool);
+    if (MiningElapsed < Required)
+    {
+        if (GEngine)
+        {
+            GEngine->AddOnScreenDebugMessage(7, .12f, FColor::White,
+                FString::Printf(TEXT("Extraindo: %d%%"), FMath::FloorToInt32(100.0 * MiningElapsed / Required)));
+        }
+        return false;
+    }
+    MiningBlock = Block::Air;
+    return true;
+}
+
 void AIslandGameMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
@@ -685,6 +865,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     if (Player->WasInputKeyJustPressed(EKeys::M))
     {
         bMapOpen = !bMapOpen;
+        if (bMapOpen) { bInventoryOpen = false; }
         ESTRATOS_DEBUG(TEXT("event=map_toggle open=%d visited=%d"), bMapOpen, ExploredColumns.Num());
     }
     if (HasCaveWaypoint() && Player->WasInputKeyJustPressed(EKeys::N))
@@ -700,13 +881,13 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         return;
     }
 
-    if (Player->WasInputKeyJustPressed(EKeys::One)) { SelectedBlock = Block::Shale; }
-    if (Player->WasInputKeyJustPressed(EKeys::Two)) { SelectedBlock = Block::Crystal; }
+    UpdateInventoryControls(*Player);
+    UpdateSaplings(*Character, DeltaSeconds);
     if (GEngine)
     {
         GEngine->AddOnScreenDebugMessage(1, .2f, FColor::Cyan,
-            FString::Printf(TEXT("1 Rocha: %d | 2 Cristal: %d | Madeira: %d | Mudas: %d | Selecionado: %s"),
-                ShaleCount, CrystalCount, WoodCount, SaplingCount, SelectedBlock == Block::Shale ? TEXT("Rocha") : TEXT("Cristal")));
+            FString::Printf(TEXT("1 Rocha: %d | 2 Cristal: %d | 3 Madeira: %d | Mudas: %d | Selecao: %s | %s | I Inventario"),
+                ShaleCount, CrystalCount, WoodCount, SaplingCount, MaterialLabel(SelectedBlock), ToolLabel(EquippedTool)));
     }
     if (!bHasRepeater && !bSignalRestored && ShaleCount >= 2 && CrystalCount >= 2 &&
         Player->WasInputKeyJustPressed(EKeys::C))
@@ -732,10 +913,12 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         GEngine->AddOnScreenDebugMessage(2, .2f, bSignalRestored ? FColor::Green : FColor::White, Goal);
     }
     if (Player->WasInputKeyJustPressed(EKeys::K)) { SaveProgress(Character->GetActorLocation()); }
-    if (bMapOpen) { return; }
-    const bool bRemove = Player->WasInputKeyJustPressed(EKeys::LeftMouseButton);
+    if (bMapOpen || bInventoryOpen) { MiningBlock = Block::Air; return; }
+    const bool bRemove = Player->IsInputKeyDown(EKeys::LeftMouseButton);
     const bool bPlace = Player->WasInputKeyJustPressed(EKeys::RightMouseButton);
-    if (!bRemove && !bPlace) { return; }
+    const bool bPlant = Player->WasInputKeyJustPressed(EKeys::G);
+    if (!bRemove) { MiningBlock = Block::Air; }
+    if (!bRemove && !bPlace && !bPlant) { return; }
 
     FVector Eye;
     FRotator View;
@@ -745,7 +928,12 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     Query.AddIgnoredActor(Character);
     if (!GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + View.Vector() * 600.f, ECC_Visibility, Query))
     {
-        ESTRATOS_DEBUG(TEXT("event=voxel_action action=%s result=no_target"), bRemove ? TEXT("remove") : TEXT("place"));
+        MiningBlock = Block::Air;
+        if (bPlace || bPlant || Player->WasInputKeyJustPressed(EKeys::LeftMouseButton))
+        {
+            ESTRATOS_DEBUG(TEXT("event=voxel_action action=%s result=no_target"),
+                bRemove ? TEXT("remove") : bPlant ? TEXT("plant") : TEXT("place"));
+        }
         return;
     }
     const Cell Position = CellAt(Hit.ImpactPoint + Hit.ImpactNormal * (bRemove ? -1.f : 1.f));
@@ -754,6 +942,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         const Block Removed = Voxels.Get(Position);
         // Keep the respawn surface available after terrain edits.
         if (Position.x == 0 && Position.y == 0 && Position.z == 1) { return; }
+        if (!ContinueMining(Position, Removed, DeltaSeconds)) { return; }
         if (WriteBlock(Position, Block::Air))
         {
             using estratos::Resource;
@@ -773,9 +962,21 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         return;
     }
 
+    if (bPlant)
+    {
+        const bool bPlanted = Hit.ImpactNormal.Z > .5 && TryPlantSapling(Position);
+        if (GEngine)
+        {
+            GEngine->AddOnScreenDebugMessage(8, 2.f, bPlanted ? FColor::Green : FColor::Yellow,
+                bPlanted ? TEXT("Muda plantada. Cresce em 12 s com espaco livre.") :
+                TEXT("Para plantar, use uma muda sobre rocha ou grama desocupada."));
+        }
+        return;
+    }
     const FVector Min = ToVector(Position) * CellSize;
     const FBox NewBlock(Min, Min + FVector(CellSize));
-    int32& Supply = SelectedBlock == Block::Crystal ? CrystalCount : ShaleCount;
+    int32& Supply = SelectedBlock == Block::Crystal ? CrystalCount :
+        (SelectedBlock == Block::Bark ? WoodCount : ShaleCount);
     const bool bOccupied = Voxels.Get(Position) != Block::Air;
     const bool bOverlapsPlayer = NewBlock.Intersect(Character->GetCapsuleComponent()->Bounds.GetBox());
     if (Supply > 0 && !bOccupied && !bOverlapsPlayer)

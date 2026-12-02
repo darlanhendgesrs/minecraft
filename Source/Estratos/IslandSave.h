@@ -19,6 +19,10 @@ public:
     UPROPERTY() int32 Crystal = 0;
     UPROPERTY() int32 Wood = 0;
     UPROPERTY() int32 Saplings = 0;
+    UPROPERTY() bool bHasAxe = false;
+    UPROPERTY() bool bHasPickaxe = false;
+    UPROPERTY() int32 Tool = 0;
+    UPROPERTY() TMap<FIntVector, float> PlantedSaplings;
     UPROPERTY() bool bHasRepeater = false;
     UPROPERTY() bool bSignalRestored = false;
     UPROPERTY() int32 Selected = 1;

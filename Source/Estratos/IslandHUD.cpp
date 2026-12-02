@@ -34,6 +34,21 @@ void AIslandHUD::DrawHUD()
         return;
     }
 
+    if (Game && Game->IsInventoryOpen())
+    {
+        const float Left = Canvas->ClipX * .08f;
+        const float Top = Canvas->ClipY * .12f;
+        DrawRect(FLinearColor(.025f, .05f, .075f, .96f), Left, Top, Canvas->ClipX * .84f, 290.f);
+        DrawText(TEXT("Inventario e receitas | I Fechar"), FLinearColor::White, Left + 16.f, Top + 12.f);
+        float Y = Top + 42.f;
+        for (const FString& Row : Game->DescribeInventory())
+        {
+            DrawText(Row, FLinearColor(.80f, .90f, .98f), Left + 16.f, Y);
+            Y += 26.f;
+        }
+        return;
+    }
+
     const float X = Canvas->ClipX * .5f;
     const float Y = Canvas->ClipY * .5f;
     DrawLine(X - 5, Y, X + 5, Y, FLinearColor::White, 1.f);
