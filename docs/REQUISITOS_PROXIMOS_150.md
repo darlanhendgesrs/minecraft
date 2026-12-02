@@ -24,8 +24,8 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | F011 | Vales · implementado, Play pendente |
 | F012 | Rios · implementado, Play pendente |
 | F013 | Lagos · implementado, Play pendente |
-| F014 | Oceanos |
-| F016 | Ravinas |
+| F014 | Oceanos · costa ocidental implementada, Play pendente |
+| F016 | Ravinas · implementado, Play pendente |
 | F051 | Campos abertos |
 | F054 | Bosque de casca clara · implementado, Play pendente |
 | F056 | Deserto |

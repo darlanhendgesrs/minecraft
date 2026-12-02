@@ -133,6 +133,8 @@ F007: pré-geração em segundo plano implementada; Play confirmado, captura do 
 
 **Rios e lagos (revisão 9).** O vale a leste ganha um rio a partir de X=248 e um lago conectado em X=320. A água tem uma malha própria sem colisão e permite construir no local. Fluidez e natação seguem pendentes. Saves anteriores preservam o vale seco.
 
+**Oceano e ravina (revisão 10).** A costa oeste começa em X=-72 e o fundo do oceano desce gradualmente. Uma ravina seca com até sete blocos de profundidade corta as montanhas entre X=224 e X=288, centrada entre Y=-31 e Y=-24 conforme a semente. A revisão preserva o rio e o lago.
+
 **Play da fase.** Em um mundo novo, siga a leste com a bússola, passe pela caverna e avance até as montanhas. Depois siga para X=256, Y=32–39 para encontrar o rio no fundo do vale e continue até X=320 para ver o lago. Confira a grama, as flores, as duas espécies de árvores e as mudanças no relevo, procure cristal na camada profunda e observe as nuvens durante o ciclo diurno. A validação visual no Unreal 5.8 está pendente. Os testes C++ cobrem continuidade do relevo, depósitos e compatibilidade da revisão anterior.
 
 ### Mapa de exploração

@@ -133,4 +133,31 @@ int main() {
     VisitFrontierColumn(256, 32, seed, [](Cell, Block block) {
         assert(block != Block::Water);
     }, ValleyTerrainRevision);
+
+    const auto generate = [seed](int x, int y, int revision) {
+        VoxelWorld world;
+        VisitFrontierColumn(x, y, seed, [&](Cell cell, Block block) {
+            world.Set(cell, block);
+        }, revision);
+        return world;
+    };
+    constexpr int offshoreX = -97;
+    const auto coast = generate(-112, 0, CoastTerrainRevision);
+    const auto oldCoast = generate(-112, 0, WaterwaysTerrainRevision);
+    assert(coast.Get({offshoreX, 0, WaterSurfaceZ}) == Block::Water);
+    assert(coast.Get({offshoreX, 0, -7}) == Block::Water);
+    assert(DefinitionFor(coast.Get({offshoreX, 0, -8})).solid);
+    assert(oldCoast.Get({offshoreX, 0, WaterSurfaceZ}) != Block::Water);
+    assert(generate(-80, 0, CoastTerrainRevision).Get({CoastStartX + 1, 0, WaterSurfaceZ}) != Block::Water);
+
+    const int ravineY = -24 - static_cast<int>(SampleTerrain(1, 0, seed) % 8);
+    const int ravineTop = HighlandSurfaceForRevision(256, ravineY, seed, CoastTerrainRevision);
+    const auto ravine = generate(256, -32, CoastTerrainRevision);
+    const auto oldRavine = generate(256, -32, WaterwaysTerrainRevision);
+    assert(RavineDepth(256, ravineY, seed) == 7);
+    assert(ravine.Get({256, ravineY, ravineTop}) == Block::Air);
+    assert(DefinitionFor(ravine.Get({256, ravineY, ravineTop - 7})).solid);
+    assert(DefinitionFor(oldRavine.Get({256, ravineY, ravineTop})).solid);
+    assert(RavineDepth(224, ravineY, seed) == 0);
+    assert(RavineDepth(288, ravineY, seed) == 0);
 }

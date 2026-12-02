@@ -75,7 +75,8 @@ constexpr int GroveTerrainRevision = 6;
 constexpr int MeadowPlantsTerrainRevision = 7;
 constexpr int ValleyTerrainRevision = 8;
 constexpr int WaterwaysTerrainRevision = 9;
-constexpr int CurrentTerrainRevision = WaterwaysTerrainRevision;
+constexpr int CoastTerrainRevision = 10;
+constexpr int CurrentTerrainRevision = CoastTerrainRevision;
 
 inline int SupportedTerrainRevision(int revision) {
     return revision >= LegacyTerrainRevision && revision <= CurrentTerrainRevision
@@ -163,6 +164,20 @@ inline int WaterwayBedCeiling(int x, int y, std::uint32_t seed) {
     return static_cast<int>(std::min<std::int64_t>(14, bank - depth));
 }
 
+constexpr int CoastStartX = -72;
+
+inline int RavineDepth(int x, int y, std::uint32_t seed) {
+    constexpr int startX = 224;
+    constexpr int endX = 288;
+    if (x <= startX || x >= endX) { return 0; }
+
+    const int centerY = -24 - static_cast<int>(SampleTerrain(1, 0, seed) % 8);
+    const auto distance = std::abs(static_cast<std::int64_t>(y) - centerY);
+    const int lengthTaper = std::min(x - startX, endX - x) / 3;
+    const int wallDepth = 7 - 2 * static_cast<int>(std::min<std::int64_t>(4, distance));
+    return std::max(0, std::min(wallDepth, lengthTaper));
+}
+
 inline bool FrontierIncludes(int x, int y, int revision) {
     if (x >= 24) { return true; }
     // Preserve both original islands and their gap. The other edges open into new terrain.
@@ -223,7 +238,13 @@ void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor v
             if (waterways) {
                 top = std::min(top, WaterwayBedCeiling(x, y, seed));
             }
-            const int bottom = highlands ? -12 : -3;
+            const bool coast = revision >= CoastTerrainRevision && x <= CoastStartX;
+            if (coast) {
+                const auto offshore = static_cast<std::int64_t>(CoastStartX) - x;
+                top = -static_cast<int>(std::min<std::int64_t>(8, offshore / 3));
+            }
+            if (revision >= CoastTerrainRevision) { top -= RavineDepth(x, y, seed); }
+            const int bottom = highlands || coast ? -12 : -3;
             for (int z = bottom; z <= top; ++z) {
                 const bool caves = revision >= CaveTerrainRevision;
                 if (caves && IsCaveAir(x, y, z)) { continue; }
@@ -251,7 +272,7 @@ void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor v
                     }
                 }
             }
-            if (waterways) {
+            if (waterways || coast) {
                 for (int z = top + 1; z <= WaterSurfaceZ; ++z) {
                     visit(Cell{x, y, z}, Block::Water);
                 }
