@@ -29,4 +29,16 @@ inline void GenerateIsland(VoxelWorld& world, std::uint32_t seed) {
     }
 }
 
+inline void GenerateSignalIsland(VoxelWorld& world) {
+    for (int x = 15; x <= 23; ++x) {
+        for (int y = -4; y <= 4; ++y) {
+            const int dx = x - 19;
+            if (dx*dx + y*y > 16) { continue; }
+            for (int z = -2; z <= 0; ++z) {
+                world.Set({x,y,z}, Block::Shale);
+            }
+        }
+    }
+}
+
 }

@@ -21,4 +21,9 @@ int main() {
     assert(differences > 0);
     assert(first.Get({-2,0,1}) == Block::Crystal);
     assert(first.Get({2,0,1}) == Block::Crystal);
+    GenerateSignalIsland(first);
+    assert(first.Get({19,0,0}) == Block::Shale);
+    for (int x = 11; x < 15; ++x) {
+        assert(first.Get({x,0,0}) == Block::Air);
+    }
 }
