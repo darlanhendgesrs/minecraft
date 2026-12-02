@@ -50,3 +50,7 @@ Abra Estratos.uproject, aceite a compilação e pressione Play. Clique na janela
 6. Pressione K, encerre o Play e inicie novamente. Confira posição, inventário, a ponte, as remoções e a luz verde.
 
 O save local EstratosV1 é carregado no início. Para repetir do zero, feche a partida e remova o save local da pasta Saved/SaveGames.
+
+## Próxima versão
+
+Veja os [requisitos e critérios de aceite da V2](docs/REQUISITOS_V2.md).
