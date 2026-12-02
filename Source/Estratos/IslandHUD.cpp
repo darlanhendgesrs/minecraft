@@ -68,28 +68,37 @@ void AIslandHUD::DrawHUD()
     DrawLine(X, Y - 5, X, Y + 5, FLinearColor::White, 1.f);
     if (Game)
     {
-        DrawRain(*Game);
+        DrawPrecipitation(*Game);
         DrawNavigation(*Game);
     }
 }
 
-void AIslandHUD::DrawRain(const AIslandGameMode& Game)
+void AIslandHUD::DrawPrecipitation(const AIslandGameMode& Game)
 {
-    const double Rain = Game.GetVisibleRain();
-    if (Rain <= 0.01) { return; }
+    const double Intensity = Game.GetVisiblePrecipitation();
+    const bool bSnow = Game.IsSnowing();
+    if (Intensity <= 0.01) { return; }
 
     const double Storm = Game.GetStormStrength();
     const double Time = GetWorld()->GetTimeSeconds();
-    const int32 Count = FMath::CeilToInt32(80.0 * Rain);
+    const int32 Count = FMath::CeilToInt32(80.0 * Intensity);
     const float Length = static_cast<float>(Canvas->ClipY * (.014 + .018 * Storm));
-    const FLinearColor Color(.55f, .72f, .88f, static_cast<float>(Rain * .45));
+    const FLinearColor Color = bSnow
+        ? FLinearColor(.88f, .94f, 1.f, static_cast<float>(Intensity * .85))
+        : FLinearColor(.55f, .72f, .88f, static_cast<float>(Intensity * .45));
     for (int32 Index = 0; Index < Count; ++Index)
     {
         const auto Sample = estratos::SampleTerrain(Index, 0, 31991u);
-        const double Horizontal = (Sample & 0xffffu) / 65536.0 + Time * .15;
-        const double Vertical = (Sample >> 16) / 65536.0 + Time * 1.65;
+        const double Horizontal = (Sample & 0xffffu) / 65536.0 + Time * (bSnow ? .045 : .15);
+        const double Vertical = (Sample >> 16) / 65536.0 + Time * (bSnow ? .24 + (Index % 3) * .06 : 1.65);
         const float X = static_cast<float>((Horizontal - std::floor(Horizontal)) * Canvas->ClipX);
         const float Y = static_cast<float>((Vertical - std::floor(Vertical)) * Canvas->ClipY);
+        if (bSnow)
+        {
+            const float Size = 2.f + static_cast<float>(Index % 3);
+            DrawRect(Color, X, Y, Size, Size);
+            continue;
+        }
         DrawLine(X, Y, X + Length * (.14 + .28 * Storm), Y + Length, Color, 1.f);
     }
 }

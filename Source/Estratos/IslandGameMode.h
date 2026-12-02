@@ -31,7 +31,8 @@ public:
 
     estratos::NightSky GetNightSky() const { return estratos::EvaluateNightSky(DayPhase, LunarNight); }
 
-    double GetVisibleRain() const { return bShelteredFromRain ? 0.0 : Weather.rain; }
+    double GetVisiblePrecipitation() const { return bShelteredFromRain ? 0.0 : Weather.rain; }
+    bool IsSnowing() const { return bSnowing; }
     double GetLightningFlash() const { return estratos::LightningFlash(LightningAge); }
     double GetStormStrength() const { return Weather.storm; }
 
@@ -68,6 +69,7 @@ private:
     UPROPERTY() TObjectPtr<class UAudioComponent> ThunderAudio;
     void UpdateThunder(double ElapsedSeconds);
     void PlayThunder();
+    bool bSnowing = false;
     bool bShelteredFromRain = false;
     void UpdateRainShelter();
     float LightingUpdateElapsed = 0.f;

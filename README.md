@@ -147,6 +147,8 @@ F007: pré-geração em segundo plano implementada; Play confirmado, captura do 
 
 **Relâmpagos e trovões.** Durante a tempestade, três clarões breves iluminam a tela e cada um é seguido de um trovão sintetizado após cerca de um segundo.
 
+**Neve nas montanhas (revisão 13).** Os picos a leste ganham cobertura de neve a partir de Z=9. Durante a precipitação, a chuva dá lugar a flocos nas áreas altas. A neve no solo é gerada com o mundo.
+
 **Play da fase.** Em um mundo novo, siga a leste com a bússola, passe pela caverna e avance até as montanhas. Depois siga para X=256, Y=32–39 para encontrar o rio no fundo do vale e continue até X=320 para ver o lago. Confira a grama, as flores, as duas espécies de árvores e as mudanças no relevo, procure cristal na camada profunda e observe as nuvens durante o ciclo diurno. A validação visual no Unreal 5.8 está pendente. Os testes C++ cobrem continuidade do relevo, depósitos e compatibilidade da revisão anterior.
 
 ### Mapa de exploração

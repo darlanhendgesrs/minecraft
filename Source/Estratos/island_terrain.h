@@ -78,7 +78,8 @@ constexpr int WaterwaysTerrainRevision = 9;
 constexpr int CoastTerrainRevision = 10;
 constexpr int OuterBiomesTerrainRevision = 11;
 constexpr int WildPlantsTerrainRevision = 12;
-constexpr int CurrentTerrainRevision = WildPlantsTerrainRevision;
+constexpr int SnowTerrainRevision = 13;
+constexpr int CurrentTerrainRevision = SnowTerrainRevision;
 
 inline int SupportedTerrainRevision(int revision) {
     return revision >= LegacyTerrainRevision && revision <= CurrentTerrainRevision
@@ -198,6 +199,13 @@ inline double SwampFogWeight(double blockX, int revision) {
     return depth * depth * (3.0 - 2.0 * depth);
 }
 
+constexpr int SnowLine = 9;
+
+inline bool IsSnowyHighland(int x, int surfaceZ, int revision) {
+    return revision >= SnowTerrainRevision && x >= 208 &&
+        OuterBiomeAt(x, revision) == OuterBiome::None && surfaceZ >= SnowLine;
+}
+
 inline int OuterBiomeSurface(int x, int y, std::uint32_t seed, OuterBiome biome, int surface) {
     switch (biome) {
         case OuterBiome::Field:
@@ -313,7 +321,9 @@ void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor v
                     const auto interval = z <= -8 ? 13u : 37u;
                     material = ore % interval == 0 ? Block::CrystalOre : Block::Slate;
                 }
-                if (cover != Block::Air && z >= top - (biome == OuterBiome::Desert ? 2 : 0)) {
+                if (z == top && IsSnowyHighland(x, top, revision)) {
+                    material = Block::Snow;
+                } else if (cover != Block::Air && z >= top - (biome == OuterBiome::Desert ? 2 : 0)) {
                     material = cover;
                 } else if (z == top) {
                     const auto density = regional && !highlands && region == FrontierRegion::Plateau ? 7u : 29u;

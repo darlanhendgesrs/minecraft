@@ -203,4 +203,13 @@ int main() {
     assert(SwampFogWeight(582.0, OuterBiomesTerrainRevision) == 0.5);
     assert(SwampFogWeight(588.0, OuterBiomesTerrainRevision) == 1.0);
     assert(SwampFogWeight(600.0, CoastTerrainRevision) == 0.0);
+    const auto snow = generate(224, 0, SnowTerrainRevision);
+    const auto preSnow = generate(224, 0, WildPlantsTerrainRevision);
+    const int peak = HighlandSurfaceForRevision(239, 0, seed, SnowTerrainRevision);
+    assert(peak >= SnowLine);
+    assert(snow.Get({239, 0, peak}) == Block::Snow);
+    assert(preSnow.Get({239, 0, peak}) != Block::Snow);
+    assert(snow.Get({239, 0, peak - 1}) == preSnow.Get({239, 0, peak - 1}));
+    assert(!IsSnowyHighland(239, SnowLine - 1, SnowTerrainRevision));
+    assert(!IsSnowyHighland(480, SnowLine + 1, SnowTerrainRevision));
 }

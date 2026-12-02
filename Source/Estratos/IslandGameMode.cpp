@@ -817,12 +817,15 @@ void AIslandGameMode::PlayThunder()
 void AIslandGameMode::UpdateRainShelter()
 {
     bShelteredFromRain = false;
+    bSnowing = false;
     if (Weather.rain <= 0.0) { return; }
     const auto* Player = GetWorld()->GetFirstPlayerController();
     if (!Player || !Player->GetPawn()) { return; }
     FVector Eye;
     FRotator View;
     Player->GetPlayerViewPoint(Eye, View);
+    const Cell ViewCell = CellAt(Eye);
+    bSnowing = estratos::IsSnowyHighland(ViewCell.x, ViewCell.z - 1, TerrainRevision);
     const FCollisionQueryParams Query(SCENE_QUERY_STAT(EstratosRainShelter), true, Player->GetPawn());
     bShelteredFromRain = GetWorld()->LineTraceTestByChannel(Eye, Eye + FVector(0, 0, 6000),
         ECC_Visibility, Query);
