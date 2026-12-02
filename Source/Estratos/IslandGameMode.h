@@ -38,6 +38,7 @@ public:
 
 private:
     bool bLogDebugEvents = false;
+    int LastDebugVoxelLight = -1;
     bool bAuditFrontier = false;
     bool bAuditStartedWalking = false;
     bool bAuditFinished = false;

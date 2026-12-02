@@ -1,5 +1,6 @@
 #include "IslandGameMode.h"
 #include "voxel_drops.h"
+#include "voxel_light.h"
 #include "Async/Async.h"
 #include "IslandCharacter.h"
 #include "IslandSave.h"
@@ -1085,7 +1086,8 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         UpdateThunder(Elapsed);
     }
     LightingUpdateElapsed += DeltaSeconds;
-    if (LightingUpdateElapsed >= .2f)
+    const bool bUpdateLighting = LightingUpdateElapsed >= .2f;
+    if (bUpdateLighting)
     {
         LightingUpdateElapsed = 0.f;
         UpdateDayLighting();
@@ -1106,6 +1108,17 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         ESTRATOS_DEBUG(TEXT("event=player_chunk from=%s to=%s position=%s"),
             *ViewOrigin.ToString(), *PlayerChunk.ToString(), *Character->GetActorLocation().ToString());
         UpdateVisibleChunks(PlayerChunk);
+    }
+    if (bLogDebugEvents && bUpdateLighting)
+    {
+        const Cell LightCell = CellAt(Character->GetActorLocation());
+        const int Level = estratos::SampleVoxelLight(Voxels, LightCell);
+        if (Level != LastDebugVoxelLight)
+        {
+            LastDebugVoxelLight = Level;
+            ESTRATOS_DEBUG(TEXT("event=voxel_light level=%d x=%d y=%d z=%d"),
+                Level, LightCell.x, LightCell.y, LightCell.z);
+        }
     }
     PlayerMapColumn = FIntPoint(PlayerChunk.X, PlayerChunk.Y);
     // Flying or falling through an empty column does not reveal unexplored land.
