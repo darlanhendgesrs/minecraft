@@ -1,4 +1,5 @@
 #include "IslandGameMode.h"
+#include "voxel_drops.h"
 #include "Async/Async.h"
 #include "IslandCharacter.h"
 #include "IslandSave.h"
@@ -274,6 +275,8 @@ void AIslandGameMode::LoadProgress()
         ResumePosition = Save->Position;
         ShaleCount = FMath::Max(0, Save->Shale);
         CrystalCount = FMath::Max(0, Save->Crystal);
+        WoodCount = FMath::Max(0, Save->Wood);
+        SaplingCount = FMath::Max(0, Save->Saplings);
         SelectedBlock = Save->Selected == static_cast<int32>(Block::Crystal) ? Block::Crystal : Block::Shale;
         Edits = Save->Edits;
         ExploredColumns = Save->ExploredColumns;
@@ -283,9 +286,9 @@ void AIslandGameMode::LoadProgress()
     estratos::GenerateIsland(Voxels, static_cast<uint32>(Seed));
     estratos::GrowForest(Voxels, static_cast<uint32>(Seed));
     estratos::GenerateSignalIsland(Voxels);
-    ESTRATOS_DEBUG(TEXT("event=save_load result=%s seed=%d revision=%d edits=%d visited=%d"),
+    ESTRATOS_DEBUG(TEXT("event=save_load result=%s seed=%d revision=%d edits=%d visited=%d wood=%d saplings=%d"),
         Save && Save->Version == 1 ? TEXT("loaded") : TEXT("new_world"),
-        Seed, TerrainRevision, Edits.Num(), ExploredColumns.Num());
+        Seed, TerrainRevision, Edits.Num(), ExploredColumns.Num(), WoodCount, SaplingCount);
     for (const auto& Edit : Edits)
     {
         if (Edit.Value >= static_cast<int32>(Block::Air) && Edit.Value <= static_cast<int32>(Block::Crystal))
@@ -304,14 +307,16 @@ void AIslandGameMode::SaveProgress(const FVector& Position) const
     Save->Position = Position;
     Save->Shale = ShaleCount;
     Save->Crystal = CrystalCount;
+    Save->Wood = WoodCount;
+    Save->Saplings = SaplingCount;
     Save->Selected = static_cast<int32>(SelectedBlock);
     Save->Edits = Edits;
     Save->ExploredColumns = ExploredColumns;
     Save->bHasRepeater = bHasRepeater;
     Save->bSignalRestored = bSignalRestored;
     const bool bSaved = UGameplayStatics::SaveGameToSlot(Save, SaveSlot, 0);
-    ESTRATOS_DEBUG(TEXT("event=save_write success=%d edits=%d visited=%d day_phase=%.4f position=%s"),
-        bSaved, Edits.Num(), ExploredColumns.Num(), DayPhase, *Position.ToString());
+    ESTRATOS_DEBUG(TEXT("event=save_write success=%d edits=%d visited=%d wood=%d saplings=%d day_phase=%.4f position=%s"),
+        bSaved, Edits.Num(), ExploredColumns.Num(), WoodCount, SaplingCount, DayPhase, *Position.ToString());
     if (GEngine)
     {
         GEngine->AddOnScreenDebugMessage(3, 3.f, bSaved ? FColor::Green : FColor::Red,
@@ -700,8 +705,8 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     if (GEngine)
     {
         GEngine->AddOnScreenDebugMessage(1, .2f, FColor::Cyan,
-            FString::Printf(TEXT("1 Rocha: %d | 2 Cristal: %d | Selecionado: %s"),
-                ShaleCount, CrystalCount, SelectedBlock == Block::Shale ? TEXT("Rocha") : TEXT("Cristal")));
+            FString::Printf(TEXT("1 Rocha: %d | 2 Cristal: %d | Madeira: %d | Mudas: %d | Selecionado: %s"),
+                ShaleCount, CrystalCount, WoodCount, SaplingCount, SelectedBlock == Block::Shale ? TEXT("Rocha") : TEXT("Cristal")));
     }
     if (!bHasRepeater && !bSignalRestored && ShaleCount >= 2 && CrystalCount >= 2 &&
         Player->WasInputKeyJustPressed(EKeys::C))
@@ -751,8 +756,18 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         if (Position.x == 0 && Position.y == 0 && Position.z == 1) { return; }
         if (WriteBlock(Position, Block::Air))
         {
-            if (Removed == Block::Crystal || Removed == Block::CrystalOre) { ++CrystalCount; }
-            if (Removed == Block::Shale || Removed == Block::Grass || Removed == Block::Slate) { ++ShaleCount; }
+            using estratos::Resource;
+            const auto Drop = estratos::BlockDrop(Removed, Position, static_cast<uint32>(Seed));
+            switch (Drop)
+            {
+                case Resource::Rock: ++ShaleCount; break;
+                case Resource::Crystal: ++CrystalCount; break;
+                case Resource::Wood: ++WoodCount; break;
+                case Resource::Sapling: ++SaplingCount; break;
+                case Resource::None: break;
+            }
+            ESTRATOS_DEBUG(TEXT("event=block_drop x=%d y=%d z=%d resource=%d wood=%d saplings=%d"),
+                Position.x, Position.y, Position.z, static_cast<int32>(Drop), WoodCount, SaplingCount);
             RefreshCell(Position);
         }
         return;

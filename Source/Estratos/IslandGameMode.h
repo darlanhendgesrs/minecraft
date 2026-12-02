@@ -81,6 +81,8 @@ private:
     void UpdateBeacon();
     int32 ShaleCount = 8;
     int32 CrystalCount = 0;
+    int32 WoodCount = 0;
+    int32 SaplingCount = 0;
     estratos::Block SelectedBlock = estratos::Block::Shale;
     void RefreshCell(estratos::Cell Cell);
 };

@@ -153,6 +153,12 @@ powershell -NoProfile -File .\Tools\Test-Estratos.ps1 -DebugEvents
 
 Para uma partida manual, inclua `-EstratosDebug` nos argumentos de execução do Unreal ou do alvo no Visual Studio. Filtre por `LogEstratosDebug` no Output Log ou no arquivo em `Saved/Logs`. O diagnóstico fica desligado por padrão. O log registra fronteiras, geração, malhas e descarregamento de chunks, edições e bloqueios comuns, mapa, destino, fabricação, posto e save. Cada evento tem dados para reconstruir a sequência, como coordenadas, material anterior e novo, ou resultado. Não há registro de tecla a cada frame. Os marcadores `ESTRATOS_AUDIT` continuam indicando o resultado independente do modo de diagnóstico.
 
+### Recursos da floresta
+
+R11 · Coleta e inventário, Play pendente. Quebrar um tronco dá uma madeira. Folhas têm chance determinística de dar uma muda, definida pela semente e pela posição do bloco. Madeira e mudas aparecem no HUD e são preservadas ao salvar com K e reabrir. Saves anteriores começam com zero dos dois recursos. Plantio e uso da madeira entram em outros requisitos.
+
+Para validar, quebre um tronco, colete ao menos uma muda e salve. Reinicie o Play e confira as quantidades e os blocos removidos. Com `-EstratosDebug`, filtre `event=block_drop`, `event=save_write` e `event=save_load` para acompanhar os saldos.
+
 ### Fluxo de implementação
 
 1. Escolher o próximo item e registrar dependências e critério de aceite.
