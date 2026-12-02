@@ -55,7 +55,28 @@ O save local EstratosV1 é carregado no início. Para repetir do zero, feche a p
 
 O [backlog mestre do Estratos](https://chatgpt.com/share/6b101ce0-2eac-83eb-a8ff-09067d9bd3c3) é o catálogo de longo prazo. Os IDs `F001–F450` identificam funcionalidades. Os IDs `R01–R18` identificam entregas do projeto e podem agrupar várias funcionalidades. Lotes de até dez itens seguem a ordem das dependências.
 
-### Lote 01 · Fluidez e base para ampliar o mundo
+## Ordem de implementação
+
+| Ordem | Fase | Escopo |
+| --- | --- | --- |
+| 01 | Voxel Engine | Chunks, meshes, blocos e performance. |
+| 02 | Living World | Biomas, árvores, montanhas, sol e iluminação. |
+| 03 | Player Interaction | Mineração, construção e inventário. |
+| 04 | Survival | Crafting, ferramentas, vida e alimentação. |
+| 05 | Living Entities | Animais, monstros, IA e combate. |
+| 06 | World Expansion | Estruturas, agricultura, exploração e NPCs. |
+| 07 | Advanced Gameplay | Automação, encantamentos e dimensões. |
+| 08 | Multiplayer & Extensibility | Servidores, personalização e extensões. |
+
+## Acompanhamento do desenvolvimento
+
+**0,0% · 0/450 funcionalidades contabilizadas · 0/33 módulos concluídos.**
+
+O indicador começa no estado do backlog mestre. O código da V1 já cobre partes dele e será conferido na fase correspondente. Um ID `Fxxx` entra no contador depois de cumprir seu aceite, com evidência registrada. Uma implementação parcial fica visível sem contar como concluída. A porcentagem geral é calculada sobre 450 funcionalidades, e cada um dos 33 módulos só é marcado como concluído quando todos os seus itens forem aceitos.
+
+**Fase atual: 01 · Voxel Engine.** O primeiro lote abaixo já pertence a esta fase. Os demais lotes seguem a sequência acima. Os requisitos `R01–R18` continuam como histórico de entregas e referência de testes.
+
+### Lote 01 · Voxel Engine e fluidez
 
 | Ordem | ID mestre | Trabalho e aceite | Status |
 | --- | --- | --- | --- |
@@ -71,17 +92,6 @@ O [backlog mestre do Estratos](https://chatgpt.com/share/6b101ce0-2eac-83eb-a8ff
 | 10 | F038 | Medir a oportunidade de juntar faces equivalentes. Validar o resultado com formas de referência e comparação da contagem de triângulos. | Pendente |
 
 O primeiro passo é repetir o percurso que engasgou, com a mesma semente, configuração e máquina. Comparar o tempo de frame, em especial p95, e observar os picos nas fronteiras. Se a lentidão estiver fora do caminho de chunks, ajustar a ordem do lote com base na medição.
-
-### Sequência após o primeiro lote
-
-| Etapa | Entrega | Referências iniciais |
-| --- | --- | --- |
-| Mundo vivo | Ampliar bosque, regiões rochosas e platô; adicionar cavernas e ciclo de luz. | R10, R13, R14 · F008–F020, F051–F095 |
-| Coleta e ferramentas | Madeira e mudas, inventário, receitas e ferramentas próprias. | R11, R12 · F071–F080, F111–F165 |
-| Fauna e sobrevivência | Primeira criatura original, vida, dano e recuperação. | R15, R16 · F166–F180, F206–F250 |
-| Mundos e introdução | Slots independentes, migração de save e menu com primeiro percurso guiado. | R17, R18 · F391–F410, F411–F420 |
-| Expansão | Construção avançada, fluidos, combate, agricultura, estruturas, exploração e áudio. | F181–F205, F251–F310, F371–F390 |
-| Sistemas avançados | Progressão, automação, transporte, dimensões, multiplayer e extensões. | F311–F370, F421–F450 |
 
 ### Fluxo de implementação
 
