@@ -12,7 +12,7 @@ void VisitExposedChunkFaces(const VoxelWorld& world, Cell origin, Visitor visit)
             for (int x = 0; x < VoxelWorld::ChunkSize; ++x) {
                 const Cell cell{origin.x+x, origin.y+y, origin.z+z};
                 const Block block = world.Get(cell);
-                if (block == Block::Air) {
+                if (!DefinitionFor(block).solid) {
                     continue;
                 }
                 for (const Cell normal : directions) {

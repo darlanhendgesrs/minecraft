@@ -127,7 +127,9 @@ F007: pré-geração em segundo plano implementada; Play confirmado, captura do 
 
 **Vegetação (revisão 6).** Mundos novos têm bosques de casca clara nas planícies e coníferas nas colinas. A faixa central continua livre. Troncos e folhas usam o sistema existente de mineração e coleta. Saves anteriores mantêm sua vegetação.
 
-**Play da fase.** Em um mundo novo, siga a leste com a bússola, passe pela caverna e avance até as montanhas. Confira as duas espécies de árvores e as mudanças no relevo, procure cristal na camada profunda e observe as nuvens durante o ciclo diurno. A validação visual no Unreal 5.8 está pendente. Os testes C++ cobrem continuidade do relevo, depósitos e compatibilidade da revisão anterior.
+**Vegetação rasteira (revisão 7).** Grama e flores crescem nas planícies a leste a partir de X=112. São decorativas, ficam fora da colisão e dão lugar a blocos construídos pelo jogador.
+
+**Play da fase.** Em um mundo novo, siga a leste com a bússola, passe pela caverna e avance até as montanhas. Confira a grama, as flores, as duas espécies de árvores e as mudanças no relevo, procure cristal na camada profunda e observe as nuvens durante o ciclo diurno. A validação visual no Unreal 5.8 está pendente. Os testes C++ cobrem continuidade do relevo, depósitos e compatibilidade da revisão anterior.
 
 ### Mapa de exploração
 
@@ -214,8 +216,8 @@ Os itens abaixo são a fila de implementação. F003 já está implementado para
 | F019 | Minério por profundidade · implementado, Play pendente |
 | F020 | Transições de biomas · implementado, Play pendente |
 | F072 | Espécies de árvores · implementado, Play pendente |
-| F074 | Grama de superfície |
-| F075 | Flores |
+| F074 | Grama de superfície · implementado, Play pendente |
+| F075 | Flores · implementado, Play pendente |
 | F086 | Nuvens · implementado, Play pendente |
 
 #### Lote 3 · Player Interaction

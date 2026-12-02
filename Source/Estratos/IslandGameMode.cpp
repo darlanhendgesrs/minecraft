@@ -79,6 +79,26 @@ struct FMeshSection
     TArray<FVector> Normals;
     TArray<int32> Triangles;
 
+    void AddPlant(Cell Position, Cell Origin, double Bottom, double Top, double HalfWidth)
+    {
+        const FVector Center = (ToVector(Position) - ToVector(Origin) + FVector(.5, .5, 0)) * CellSize;
+        for (const double Slope : {-1.0, 1.0})
+        {
+            const FVector Side(HalfWidth, HalfWidth * Slope, 0);
+            const FVector Low = Center + FVector(0, 0, Bottom);
+            const FVector High = Center + FVector(0, 0, Top);
+            const FVector Normal = FVector(-Slope, 1, 0).GetSafeNormal();
+            for (const double Facing : {-1.0, 1.0})
+            {
+                const int32 First = Vertices.Num();
+                const FVector Edge = Side * Facing;
+                Vertices.Append({Low - Edge, Low + Edge, High + Edge, High - Edge});
+                Normals.Append({Normal * Facing, Normal * Facing, Normal * Facing, Normal * Facing});
+                Triangles.Append({First, First + 1, First + 2, First, First + 2, First + 3});
+            }
+        }
+    }
+
     void AddQuad(const estratos::VoxelQuad& Quad, Cell Origin)
     {
         const FVector Normal = ToVector(Quad.normal);
@@ -111,6 +131,20 @@ TArray<estratos::VoxelQuad> BuildChunkQuads(const estratos::VoxelWorld& Voxels, 
     {
         Quads.Add(Quad);
     });
+    constexpr int Size = estratos::VoxelWorld::ChunkSize;
+    constexpr int PlantZ = estratos::HighlandPlainSurface + 1;
+    if (Origin.x < 112 || Origin.x >= 144 || PlantZ < Origin.z || PlantZ >= Origin.z + Size) { return Quads; }
+    for (int Y = Origin.y; Y < Origin.y + Size; ++Y)
+    {
+        for (int X = Origin.x; X < Origin.x + Size; ++X)
+        {
+            const auto Plant = Voxels.Get({X, Y, PlantZ});
+            if (estratos::IsMeadowPlant(Plant) && Voxels.Get({X, Y, PlantZ - 1}) == Block::Grass)
+            {
+                Quads.Add(estratos::VoxelQuad{{X, Y, PlantZ}, {}, {}, {}, Plant});
+            }
+        }
+    }
     return Quads;
 }
 
@@ -121,7 +155,19 @@ AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>
     for (const auto& Quad : Quads)
     {
         const int32 Section = static_cast<int32>(Quad.material) - 1;
-        Sections[Section].AddQuad(Quad, Origin);
+        if (Quad.material == Block::MeadowFlower)
+        {
+            Sections[static_cast<int32>(Block::MeadowTuft) - 1].AddPlant(Quad.cell, Origin, 0, 24, 2);
+            Sections[Section].AddPlant(Quad.cell, Origin, 19, 34, 9);
+        }
+        else if (Quad.material == Block::MeadowTuft)
+        {
+            Sections[Section].AddPlant(Quad.cell, Origin, 0, 24, 13);
+        }
+        else
+        {
+            Sections[Section].AddQuad(Quad, Origin);
+        }
     }
     if (Quads.IsEmpty())
     {
@@ -147,7 +193,7 @@ AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>
             TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_PrepareCollisionSection);
             Mesh->CreateMeshSection_LinearColor(Index, Section.Vertices, Section.Triangles,
                 Section.Normals, TArray<FVector2D>(), TArray<FLinearColor>(),
-                TArray<FProcMeshTangent>(), true);
+                TArray<FProcMeshTangent>(), estratos::BlockCatalog[Index + 1].solid);
         }
         if (BaseMaterial)
         {
@@ -1037,7 +1083,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     const FBox NewBlock(Min, Min + FVector(CellSize));
     int32& Supply = SelectedBlock == Block::Crystal ? CrystalCount :
         (SelectedBlock == Block::Bark ? WoodCount : ShaleCount);
-    const bool bOccupied = Voxels.Get(Position) != Block::Air;
+    const bool bOccupied = estratos::DefinitionFor(Voxels.Get(Position)).solid;
     const bool bOverlapsPlayer = NewBlock.Intersect(Character->GetCapsuleComponent()->Bounds.GetBox());
     if (Supply > 0 && !bOccupied && !bOverlapsPlayer)
     {

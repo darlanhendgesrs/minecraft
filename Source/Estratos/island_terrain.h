@@ -72,7 +72,8 @@ constexpr int CaveTerrainRevision = 3;
 constexpr int AllDirectionsTerrainRevision = 4;
 constexpr int HighlandTerrainRevision = 5;
 constexpr int GroveTerrainRevision = 6;
-constexpr int CurrentTerrainRevision = GroveTerrainRevision;
+constexpr int MeadowPlantsTerrainRevision = 7;
+constexpr int CurrentTerrainRevision = MeadowPlantsTerrainRevision;
 
 inline int SupportedTerrainRevision(int revision) {
     return revision >= LegacyTerrainRevision && revision <= CurrentTerrainRevision
@@ -103,6 +104,8 @@ inline int RegionalSurface(int x, int y, std::uint32_t seed) {
     return ramp + variation;
 }
 
+constexpr int HighlandPlainSurface = 4;
+
 enum class HighlandRegion { Plains, Hills, Mountains };
 
 inline HighlandRegion HighlandRegionAt(int x) {
@@ -112,7 +115,7 @@ inline HighlandRegion HighlandRegionAt(int x) {
 
 inline int HighlandSurface(int x, int y, std::uint32_t seed) {
     const auto region = HighlandRegionAt(x);
-    if (region == HighlandRegion::Plains) { return 4; }
+    if (region == HighlandRegion::Plains) { return HighlandPlainSurface; }
 
     const int phase = region == HighlandRegion::Hills ? x - 144 : (x - 208) % 64;
     const int distanceFromEdge = std::min(phase, 63 - phase);
@@ -123,7 +126,7 @@ inline int HighlandSurface(int x, int y, std::uint32_t seed) {
     const int height = distanceFromEdge / divisor;
     const int transverse = static_cast<int>(std::min<std::int64_t>(8,
         y < 0 ? -static_cast<std::int64_t>(y) : y)) / 3;
-    return 4 + std::max(0, height - transverse);
+    return HighlandPlainSurface + std::max(0, height - transverse);
 }
 
 inline bool FrontierIncludes(int x, int y, int revision) {
@@ -202,6 +205,13 @@ void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor v
                     }
                 }
                 visit(Cell{x, y, z}, material);
+                if (revision >= MeadowPlantsTerrainRevision && x >= 112 && x < 144 &&
+                    z == top && material == Block::Grass) {
+                    const auto plant = SampleTerrain(x, y, seed ^ 0x39df732bu) % 20;
+                    if (plant < 4) {
+                        visit(Cell{x, y, z + 1}, plant == 0 ? Block::MeadowFlower : Block::MeadowTuft);
+                    }
+                }
             }
         }
     }

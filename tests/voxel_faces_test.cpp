@@ -20,4 +20,6 @@ int main() {
     assert(facesAt({0,0,0}) == 9);
     world.Set({-1,0,0}, Block::Air);
     assert(facesAt({0,0,0}) == 10);
+    world.Set({0,0,1}, Block::MeadowFlower);
+    assert(facesAt({0,0,0}) == 10);
 }

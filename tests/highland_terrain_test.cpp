@@ -70,4 +70,24 @@ int main() {
             assert(block != Block::PaleBark && block != Block::NeedleLeaves);
         }, HighlandTerrainRevision);
     }
+
+    int flowers = 0;
+    int tufts = 0;
+    VoxelWorld meadow;
+    VisitFrontierColumn(112, 0, seed, [&](Cell cell, Block block) {
+        meadow.Set(cell, block);
+        flowers += block == Block::MeadowFlower;
+        tufts += block == Block::MeadowTuft;
+    }, MeadowPlantsTerrainRevision);
+    assert(flowers > 0 && tufts > flowers);
+    for (int x = 112; x < 128; ++x) {
+        for (int y = 0; y < 16; ++y) {
+            if (IsMeadowPlant(meadow.Get({x, y, HighlandPlainSurface + 1}))) {
+                assert(meadow.Get({x, y, HighlandPlainSurface}) == Block::Grass);
+            }
+        }
+    }
+    VisitFrontierColumn(112, 0, seed, [](Cell, Block block) {
+        assert(!IsMeadowPlant(block));
+    }, GroveTerrainRevision);
 }
