@@ -102,9 +102,11 @@ O primeiro passo é repetir o percurso que engasgou, com a mesma semente, config
 
 ### Geração ao explorar
 
-A V1 gera duas ilhas ao iniciar. Ao caminhar, a renderização carrega e descarrega malhas e colisões de voxels já existentes. Nenhum terreno novo é gerado pela travessia.
+O mundo inicial tem duas ilhas. O terreno em expansão começa atrás do posto de sinal, a leste. Ao avançar nessa direção, novas colunas são geradas a partir da semente e das coordenadas. As edições do save, incluindo remoções, têm prioridade sobre os blocos gerados.
 
-Ainda na fase 01, o próximo lote deve integrar F001–F003 e F007 à fila de chunks: gerar regiões novas quando o jogador se aproxima da fronteira, usando semente e coordenadas, antes de montar as malhas. A geração deve ser independente da ordem de visita. Os dados gerados são a base sobre a qual o jogo reaplica as edições salvas, inclusive remoções. O aceite é cruzar a região inicial, encontrar terreno novo e revisitar a mesma coordenada com a mesma semente e as edições preservadas.
+F001–F003: expansão a leste implementada, Play pendente. O teste C++ cobre a faixa inicial preservada e a geração independente da ordem de visita. No editor, atravesse até o posto, siga para leste e verifique se o terreno continua aparecendo enquanto caminha. Edite um bloco na expansão, salve com K e reinicie para verificar a persistência.
+
+F007: geração em segundo plano pendente. O evento `Estratos_GenerateFrontier` permite medir o custo atual. A expansão é lateral e os dados gerados continuam em memória mesmo depois de as malhas saírem de cena.
 
 ### Fluxo de implementação
 

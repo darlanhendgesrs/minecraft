@@ -41,4 +41,23 @@ inline void GenerateSignalIsland(VoxelWorld& world) {
     }
 }
 
+// Each eastward column can be generated independently of the order of exploration.
+template <typename Visitor>
+void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor visit) {
+    constexpr int size = VoxelWorld::ChunkSize;
+    for (int dy = 0; dy < size; ++dy) {
+        for (int dx = 0; dx < size; ++dx) {
+            const int x = originX + dx;
+            const int y = originY + dy;
+            if (x < 24) { continue; }
+            const auto variation = SampleTerrain(x / 4, (y / 4) - (y % 4 < 0), seed);
+            const int top = x < 28 ? 0 : static_cast<int>(variation % 3);
+            for (int z = -3; z <= top; ++z) {
+                const bool crystal = z == top && SampleTerrain(x, y, seed) % 29 == 0;
+                visit(Cell{x, y, z}, crystal ? Block::Crystal : Block::Shale);
+            }
+        }
+    }
+}
+
 }

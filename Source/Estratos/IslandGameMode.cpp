@@ -268,10 +268,47 @@ bool AIslandGameMode::NeedsChunk(FIntVector Origin) const
     return IsChunkVisible(Origin) && !ChunkActors.Contains(Origin) && !ChunksWithoutFaces.Contains(Origin);
 }
 
+void AIslandGameMode::GenerateNearbyFrontier(FIntVector Origin)
+{
+    TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_GenerateFrontier);
+    constexpr int Size = estratos::VoxelWorld::ChunkSize;
+    TSet<FIntVector> ChangedBoundaries;
+    for (int32 Dy = -Size; Dy <= Size; Dy += Size)
+    {
+        for (int32 Dx = -Size; Dx <= Size; Dx += Size)
+        {
+            const FIntPoint Column(Origin.X + Dx, Origin.Y + Dy);
+            if (Column.X < Size || GeneratedFrontierColumns.Contains(Column)) { continue; }
+            GeneratedFrontierColumns.Add(Column);
+            estratos::VisitFrontierColumn(Column.X, Column.Y, static_cast<uint32>(Seed),
+                [this](Cell Position, Block Material)
+                {
+                    const FIntVector Key(Position.x, Position.y, Position.z);
+                    if (!Edits.Contains(Key)) { Voxels.Set(Position, Material); }
+                });
+            for (const int32 Z : {-Size, 0})
+            {
+                for (const auto& Neighbor : {
+                    FIntPoint(0, 0), FIntPoint(-Size, 0), FIntPoint(Size, 0),
+                    FIntPoint(0, -Size), FIntPoint(0, Size)})
+                {
+                    ChangedBoundaries.Add(FIntVector(Column.X + Neighbor.X, Column.Y + Neighbor.Y, Z));
+                }
+            }
+        }
+    }
+    for (const FIntVector Chunk : ChangedBoundaries)
+    {
+        ChunksWithoutFaces.Remove(Chunk);
+        if (ChunkActors.Contains(Chunk)) { RebuildChunk(Chunk); }
+    }
+}
+
 void AIslandGameMode::UpdateVisibleChunks(FIntVector Origin)
 {
     TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_UpdateVisibleChunks);
     ViewOrigin = Origin;
+    GenerateNearbyFrontier(Origin);
     PendingChunks.Reset();
     const auto Distance = [Origin](FIntVector Key)
     {

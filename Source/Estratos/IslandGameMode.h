@@ -30,6 +30,8 @@ private:
     void LoadProgress();
     void SaveProgress(const FVector& Position) const;
     bool WriteBlock(estratos::Cell Cell, estratos::Block Block);
+    TSet<FIntPoint> GeneratedFrontierColumns;
+    void GenerateNearbyFrontier(FIntVector Origin);
     void UpdateVisibleChunks(FIntVector Origin);
     bool IsChunkVisible(FIntVector Origin) const;
     bool bHasRepeater = false;
