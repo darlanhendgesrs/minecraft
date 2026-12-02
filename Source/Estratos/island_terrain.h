@@ -76,7 +76,8 @@ constexpr int MeadowPlantsTerrainRevision = 7;
 constexpr int ValleyTerrainRevision = 8;
 constexpr int WaterwaysTerrainRevision = 9;
 constexpr int CoastTerrainRevision = 10;
-constexpr int CurrentTerrainRevision = CoastTerrainRevision;
+constexpr int OuterBiomesTerrainRevision = 11;
+constexpr int CurrentTerrainRevision = OuterBiomesTerrainRevision;
 
 inline int SupportedTerrainRevision(int revision) {
     return revision >= LegacyTerrainRevision && revision <= CurrentTerrainRevision
@@ -178,6 +179,52 @@ inline int RavineDepth(int x, int y, std::uint32_t seed) {
     return std::max(0, std::min(wallDepth, lengthTaper));
 }
 
+enum class OuterBiome { None, Field, Desert, Savanna, Swamp };
+
+inline OuterBiome OuterBiomeAt(int x, int revision) {
+    if (revision < OuterBiomesTerrainRevision || x < 384) { return OuterBiome::None; }
+    if (x < 448) { return OuterBiome::Field; }
+    if (x < 512) { return OuterBiome::Desert; }
+    if (x < 576) { return OuterBiome::Savanna; }
+    return OuterBiome::Swamp;
+}
+
+inline int OuterBiomeSurface(int x, int y, std::uint32_t seed, OuterBiome biome, int surface) {
+    switch (biome) {
+        case OuterBiome::Field:
+            return std::min(surface, HighlandPlainSurface + std::max(0, 10 - (x - 384)));
+        case OuterBiome::Desert: {
+            const int position = x - 448;
+            const int dune = std::min(position, 63 - position) / (5 + static_cast<int>(seed % 3));
+            return HighlandPlainSurface + dune;
+        }
+        case OuterBiome::Savanna:
+            return HighlandPlainSurface + std::min(x - 512, 575 - x) / 12;
+        case OuterBiome::Swamp: {
+            const int phase = (x - 576) % 32;
+            const int basin = std::min(phase, 31 - phase);
+            const int center = -12 + static_cast<int>(SampleTerrain(0, 3, seed) % 7);
+            const auto distance = std::abs(static_cast<std::int64_t>(y) - center);
+            const int bank = static_cast<int>(std::min<std::int64_t>(4, distance / 3));
+            return std::min(HighlandPlainSurface, HighlandPlainSurface - basin / 3 + bank);
+        }
+        case OuterBiome::None:
+            return surface;
+    }
+    return surface;
+}
+
+inline Block OuterBiomeCover(OuterBiome biome) {
+    switch (biome) {
+        case OuterBiome::Field: return Block::Grass;
+        case OuterBiome::Desert: return Block::Sand;
+        case OuterBiome::Savanna: return Block::DryGrass;
+        case OuterBiome::Swamp: return Block::Peat;
+        case OuterBiome::None: return Block::Air;
+    }
+    return Block::Air;
+}
+
 inline bool FrontierIncludes(int x, int y, int revision) {
     if (x >= 24) { return true; }
     // Preserve both original islands and their gap. The other edges open into new terrain.
@@ -234,6 +281,9 @@ void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor v
             int top = highlands ? HighlandSurfaceForRevision(x, y, seed, revision)
                 : regional ? (x < 24 ? static_cast<int>(variation % 2) : RegionalSurface(x, y, seed))
                            : (x < 28 ? 0 : static_cast<int>(variation % 3));
+            const auto biome = OuterBiomeAt(x, revision);
+            const auto cover = OuterBiomeCover(biome);
+            top = OuterBiomeSurface(x, y, seed, biome, top);
             const bool waterways = revision >= WaterwaysTerrainRevision && x >= RiverStartX;
             if (waterways) {
                 top = std::min(top, WaterwayBedCeiling(x, y, seed));
@@ -254,7 +304,9 @@ void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor v
                     const auto interval = z <= -8 ? 13u : 37u;
                     material = ore % interval == 0 ? Block::CrystalOre : Block::Slate;
                 }
-                if (z == top) {
+                if (cover != Block::Air && z >= top - (biome == OuterBiome::Desert ? 2 : 0)) {
+                    material = cover;
+                } else if (z == top) {
                     const auto density = regional && !highlands && region == FrontierRegion::Plateau ? 7u : 29u;
                     if (SampleTerrain(x, y, seed) % density == 0) {
                         material = Block::Crystal;

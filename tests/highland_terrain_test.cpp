@@ -160,4 +160,25 @@ int main() {
     assert(DefinitionFor(oldRavine.Get({256, ravineY, ravineTop})).solid);
     assert(RavineDepth(224, ravineY, seed) == 0);
     assert(RavineDepth(288, ravineY, seed) == 0);
+
+    assert(generate(400, 0, OuterBiomesTerrainRevision).Get({400, 0, 4}) == Block::Grass);
+    const auto desert = generate(480, 0, OuterBiomesTerrainRevision);
+    const int duneTop = OuterBiomeSurface(480, 0, seed, OuterBiome::Desert, 4);
+    assert(duneTop > 4);
+    assert(desert.Get({480, 0, duneTop}) == Block::Sand);
+    assert(desert.Get({480, 0, duneTop - 2}) == Block::Sand);
+    assert(generate(512, 0, OuterBiomesTerrainRevision).Get({512, 0, 4}) == Block::DryGrass);
+    const int swampY = -12 + static_cast<int>(SampleTerrain(0, 3, seed) % 7);
+    const auto swamp = generate(576, -16, OuterBiomesTerrainRevision);
+    assert(swamp.Get({591, swampY, -1}) == Block::Peat);
+    assert(swamp.Get({591, swampY, WaterSurfaceZ}) == Block::Water);
+    assert(generate(480, 0, CoastTerrainRevision).Get({480, 0, duneTop}) != Block::Sand);
+
+    for (int x = 383; x < 640; ++x) {
+        const auto surface = [seed](int px, int py) {
+            return OuterBiomeSurface(px, py, seed, OuterBiomeAt(px, OuterBiomesTerrainRevision),
+                HighlandSurfaceForRevision(px, py, seed, OuterBiomesTerrainRevision));
+        };
+        assert(std::abs(surface(x, 0) - surface(x + 1, 0)) <= 1);
+    }
 }

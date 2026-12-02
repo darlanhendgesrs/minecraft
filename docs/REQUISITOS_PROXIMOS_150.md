@@ -26,11 +26,11 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | F013 | Lagos · implementado, Play pendente |
 | F014 | Oceanos · costa ocidental implementada, Play pendente |
 | F016 | Ravinas · implementado, Play pendente |
-| F051 | Campos abertos |
+| F051 | Campos abertos · terreno implementado, Play pendente |
 | F054 | Bosque de casca clara · implementado, Play pendente |
-| F056 | Deserto |
-| F057 | Savana |
-| F059 | Pântano |
+| F056 | Deserto · terreno implementado, Play pendente |
+| F057 | Savana · terreno implementado, Play pendente |
+| F059 | Pântano · terreno implementado, Play pendente |
 
 ## Lote 08 · Living World — vegetação e céu
 

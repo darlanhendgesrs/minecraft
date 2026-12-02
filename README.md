@@ -135,6 +135,8 @@ F007: pré-geração em segundo plano implementada; Play confirmado, captura do 
 
 **Oceano e ravina (revisão 10).** A costa oeste começa em X=-72 e o fundo do oceano desce gradualmente. Uma ravina seca com até sete blocos de profundidade corta as montanhas entre X=224 e X=288, centrada entre Y=-31 e Y=-24 conforme a semente. A revisão preserva o rio e o lago.
 
+**Biomas a leste (revisão 11).** Além das montanhas, mundos novos ganham campos abertos (X=384), dunas de areia (X=448), savana com grama seca (X=512) e pântano com turfa e poças rasas (X=576). A fauna e a vegetação próprias dessas regiões continuam no backlog.
+
 **Play da fase.** Em um mundo novo, siga a leste com a bússola, passe pela caverna e avance até as montanhas. Depois siga para X=256, Y=32–39 para encontrar o rio no fundo do vale e continue até X=320 para ver o lago. Confira a grama, as flores, as duas espécies de árvores e as mudanças no relevo, procure cristal na camada profunda e observe as nuvens durante o ciclo diurno. A validação visual no Unreal 5.8 está pendente. Os testes C++ cobrem continuidade do relevo, depósitos e compatibilidade da revisão anterior.
 
 ### Mapa de exploração
