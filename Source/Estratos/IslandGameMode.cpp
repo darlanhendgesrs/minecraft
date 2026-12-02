@@ -160,7 +160,7 @@ TArray<estratos::VoxelQuad> BuildChunkQuads(const estratos::VoxelWorld& Voxels, 
     return Quads;
 }
 
-AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>& Quads)
+AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>& Quads, bool bCrystalLighting)
 {
     TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_ApplyChunkMeshAndCollision);
     FMeshSection Sections[estratos::BlockCatalog.size() - 1];
@@ -228,6 +228,29 @@ AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>
     {
         TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_RegisterChunkMesh);
         Mesh->RegisterComponent();
+    }
+    if (bCrystalLighting)
+    {
+        const auto* Source = Quads.FindByPredicate([](const estratos::VoxelQuad& Quad)
+        {
+            return Quad.material == Block::CrystalOre || Quad.material == Block::Crystal;
+        });
+        if (Source)
+        {
+            auto* Light = NewObject<UPointLightComponent>(Chunk);
+            Chunk->AddInstanceComponent(Light);
+            Light->SetupAttachment(Mesh);
+            Light->SetMobility(EComponentMobility::Movable);
+            const FVector Normal = ToVector(Source->normal);
+            const FVector FaceCenter = ToVector(Source->cell) - ToVector(Origin)
+                + (Normal + Normal.GetAbs() + ToVector(Source->width) + ToVector(Source->height)) * .5;
+            Light->SetRelativeLocation((FaceCenter + Normal * .18) * CellSize);
+            Light->SetAttenuationRadius(320.f);
+            Light->SetIntensity(340.f);
+            Light->SetLightColor(FColor(86, 169, 255));
+            Light->SetCastShadows(false);
+            Light->RegisterComponent();
+        }
     }
     return Chunk;
 }
@@ -461,7 +484,7 @@ void AIslandGameMode::ApplyChunkMesh(FIntVector Origin, const TArray<estratos::V
     AActor* Replacement = nullptr;
     if (!Quads.IsEmpty())
     {
-        Replacement = SpawnChunk(*GetWorld(), {Origin.X, Origin.Y, Origin.Z}, Quads);
+        Replacement = SpawnChunk(*GetWorld(), {Origin.X, Origin.Y, Origin.Z}, Quads, !bAuditFrontier);
         if (!Replacement)
         {
             UE_LOG(LogTemp, Warning, TEXT("Falha ao criar a malha do chunk %s."), *Origin.ToString());
