@@ -1,6 +1,7 @@
 param(
     [string]$UnrealRoot = 'C:\Program Files\Epic Games\UE_5.8',
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    [switch]$DebugEvents
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -22,6 +23,7 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
 }
 $log = Join-Path $logs "EstratosAudit-frontier-$revision-$stamp.log"
 $argsLine = '"{0}" -game -unattended -nullrhi -nosound -EstratosAuditFrontier -abslog="{1}"' -f $project, $log
+if ($DebugEvents) { $argsLine += ' -EstratosDebug' }
 $process = Start-Process -FilePath $editor -ArgumentList $argsLine -PassThru
 if (!$process.WaitForExit(180000)) {
     Stop-Process -Id $process.Id -ErrorAction SilentlyContinue

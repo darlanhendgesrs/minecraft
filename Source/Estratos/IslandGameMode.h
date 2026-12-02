@@ -25,6 +25,7 @@ public:
     bool IsCaveWaypointSelected() const { return bCaveWaypoint; }
 
 private:
+    bool bLogDebugEvents = false;
     bool bAuditFrontier = false;
     bool bAuditStartedWalking = false;
     bool bAuditFinished = false;

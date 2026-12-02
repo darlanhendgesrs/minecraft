@@ -143,6 +143,16 @@ O script mostra as linhas `ESTRATOS_AUDIT` com comandos, verificações e result
 
 **Primeira execução no Unreal 5.8:** `frontier_walk` deu PASS no commit `95346c5`, com seed 1729 e revisão 3. O personagem foi de X=29 até X=40, cruzou para o chunk X=32, permaneceu no chão, gerou a coluna seguinte e registrou a visita no mapa. O cenário valida esse percurso; ainda não cobre persistência do mapa, orientação pela bússola ou medição de tempo de frame.
 
+### Eventos de diagnóstico
+
+Adicione `-DebugEvents` ao comando da auditoria para gravar detalhes no mesmo arquivo:
+
+```powershell
+powershell -NoProfile -File .\Tools\Test-Estratos.ps1 -DebugEvents
+```
+
+Para uma partida manual, inclua `-EstratosDebug` nos argumentos de execução do Unreal ou do alvo no Visual Studio. Filtre por `LogEstratosDebug` no Output Log ou no arquivo em `Saved/Logs`. O diagnóstico fica desligado por padrão. O log registra fronteiras, geração, malhas e descarregamento de chunks, edições e bloqueios comuns, mapa, destino, fabricação, posto e save. Cada evento tem dados para reconstruir a sequência, como coordenadas, material anterior e novo, ou resultado. Não há registro de tecla a cada frame. Os marcadores `ESTRATOS_AUDIT` continuam indicando o resultado independente do modo de diagnóstico.
+
 ### Fluxo de implementação
 
 1. Escolher o próximo item e registrar dependências e critério de aceite.

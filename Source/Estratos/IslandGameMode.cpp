@@ -32,6 +32,11 @@
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "island_terrain.h"
 
+DEFINE_LOG_CATEGORY_STATIC(LogEstratosDebug, Log, All);
+
+#define ESTRATOS_DEBUG(...) \
+    do { if (bLogDebugEvents) { UE_LOG(LogEstratosDebug, Display, __VA_ARGS__); } } while (false)
+
 namespace
 {
 constexpr float CellSize = 100.f;
@@ -169,6 +174,7 @@ void AIslandGameMode::StartPlay()
     {
         Seed = 1729;
     }
+    bLogDebugEvents = FParse::Param(FCommandLine::Get(), TEXT("EstratosDebug"));
     bAuditFrontier = FParse::Param(FCommandLine::Get(), TEXT("EstratosAuditFrontier"));
     if (bAuditFrontier)
     {
@@ -184,6 +190,8 @@ void AIslandGameMode::StartPlay()
     {
         LoadProgress();
     }
+    ESTRATOS_DEBUG(TEXT("event=session_start seed=%d revision=%d audit=%d position=%s"),
+        Seed, TerrainRevision, bAuditFrontier, *ResumePosition.ToString());
     UpdateVisibleChunks(ChunkOrigin(CellAt(ResumePosition)));
 
     if (bAuditFrontier)
@@ -275,6 +283,9 @@ void AIslandGameMode::LoadProgress()
     estratos::GenerateIsland(Voxels, static_cast<uint32>(Seed));
     estratos::GrowForest(Voxels, static_cast<uint32>(Seed));
     estratos::GenerateSignalIsland(Voxels);
+    ESTRATOS_DEBUG(TEXT("event=save_load result=%s seed=%d revision=%d edits=%d visited=%d"),
+        Save && Save->Version == 1 ? TEXT("loaded") : TEXT("new_world"),
+        Seed, TerrainRevision, Edits.Num(), ExploredColumns.Num());
     for (const auto& Edit : Edits)
     {
         if (Edit.Value >= static_cast<int32>(Block::Air) && Edit.Value <= static_cast<int32>(Block::Crystal))
@@ -299,6 +310,8 @@ void AIslandGameMode::SaveProgress(const FVector& Position) const
     Save->bHasRepeater = bHasRepeater;
     Save->bSignalRestored = bSignalRestored;
     const bool bSaved = UGameplayStatics::SaveGameToSlot(Save, SaveSlot, 0);
+    ESTRATOS_DEBUG(TEXT("event=save_write success=%d edits=%d visited=%d day_phase=%.4f position=%s"),
+        bSaved, Edits.Num(), ExploredColumns.Num(), DayPhase, *Position.ToString());
     if (GEngine)
     {
         GEngine->AddOnScreenDebugMessage(3, 3.f, bSaved ? FColor::Green : FColor::Red,
@@ -308,7 +321,10 @@ void AIslandGameMode::SaveProgress(const FVector& Position) const
 
 bool AIslandGameMode::WriteBlock(Cell Position, Block Material)
 {
+    const Block Before = Voxels.Get(Position);
     if (!Voxels.Set(Position, Material)) { return false; }
+    ESTRATOS_DEBUG(TEXT("event=voxel_edit x=%d y=%d z=%d before=%d after=%d"),
+        Position.x, Position.y, Position.z, static_cast<int32>(Before), static_cast<int32>(Material));
     Edits.Add(FIntVector(Position.x, Position.y, Position.z), static_cast<int32>(Material));
     return true;
 }
@@ -323,6 +339,7 @@ void AIslandGameMode::RebuildChunk(FIntVector Origin)
 
 void AIslandGameMode::ApplyChunkMesh(FIntVector Origin, const TArray<estratos::VoxelQuad>& Quads)
 {
+    const bool bReplaced = ChunkActors.Contains(Origin);
     AActor* Replacement = nullptr;
     if (!Quads.IsEmpty())
     {
@@ -348,6 +365,8 @@ void AIslandGameMode::ApplyChunkMesh(FIntVector Origin, const TArray<estratos::V
     {
         ChunksWithoutFaces.Add(Origin);
     }
+    ESTRATOS_DEBUG(TEXT("event=chunk_mesh x=%d y=%d z=%d quads=%d collider=%d replaced=%d"),
+        Origin.X, Origin.Y, Origin.Z, Quads.Num(), Replacement != nullptr, bReplaced);
 }
 
 bool AIslandGameMode::IsChunkVisible(FIntVector Origin) const
@@ -433,7 +452,8 @@ void AIslandGameMode::GenerateNearbyFrontier(FIntVector Origin)
                 if (!Edits.Contains(Key)) { Voxels.Set(Position, Material); }
             };
             TArray<FFrontierBlock> Cached;
-            if (PrefetchedFrontier.RemoveAndCopyValue(Column, Cached))
+            const bool bPrefetched = PrefetchedFrontier.RemoveAndCopyValue(Column, Cached);
+            if (bPrefetched)
             {
                 for (const FFrontierBlock& BlockData : Cached)
                 {
@@ -444,6 +464,8 @@ void AIslandGameMode::GenerateNearbyFrontier(FIntVector Origin)
             {
                 estratos::VisitFrontierColumn(Column.X, Column.Y, static_cast<uint32>(Seed), ApplyBlock, TerrainRevision);
             }
+            ESTRATOS_DEBUG(TEXT("event=frontier_generate x=%d y=%d revision=%d prefetched=%d"),
+                Column.X, Column.Y, TerrainRevision, bPrefetched);
             for (const int32 Z : {-Size, 0})
             {
                 for (const auto& Neighbor : {
@@ -477,6 +499,7 @@ void AIslandGameMode::UpdateVisibleChunks(FIntVector Origin)
     {
         if (Distance(It.Key()) > estratos::RetainChunkDistance)
         {
+            ESTRATOS_DEBUG(TEXT("event=chunk_unload x=%d y=%d z=%d"), It.Key().X, It.Key().Y, It.Key().Z);
             It.Value()->SetActorEnableCollision(false);
             It.Value()->Destroy();
             It.RemoveCurrent();
@@ -640,12 +663,30 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         return;
     }
     const FIntVector PlayerChunk = ChunkOrigin(CellAt(Character->GetActorLocation()));
-    if (PlayerChunk != ViewOrigin) { UpdateVisibleChunks(PlayerChunk); }
+    if (PlayerChunk != ViewOrigin)
+    {
+        ESTRATOS_DEBUG(TEXT("event=player_chunk from=%s to=%s position=%s"),
+            *ViewOrigin.ToString(), *PlayerChunk.ToString(), *Character->GetActorLocation().ToString());
+        UpdateVisibleChunks(PlayerChunk);
+    }
     PlayerMapColumn = FIntPoint(PlayerChunk.X, PlayerChunk.Y);
     // Flying or falling through an empty column does not reveal unexplored land.
-    if (Character->GetCharacterMovement()->IsMovingOnGround()) { ExploredColumns.Add(PlayerMapColumn); }
-    if (Player->WasInputKeyJustPressed(EKeys::M)) { bMapOpen = !bMapOpen; }
-    if (HasCaveWaypoint() && Player->WasInputKeyJustPressed(EKeys::N)) { bCaveWaypoint = !bCaveWaypoint; }
+    if (Character->GetCharacterMovement()->IsMovingOnGround() && !ExploredColumns.Contains(PlayerMapColumn))
+    {
+        ExploredColumns.Add(PlayerMapColumn);
+        ESTRATOS_DEBUG(TEXT("event=map_discover x=%d y=%d total=%d"),
+            PlayerMapColumn.X, PlayerMapColumn.Y, ExploredColumns.Num());
+    }
+    if (Player->WasInputKeyJustPressed(EKeys::M))
+    {
+        bMapOpen = !bMapOpen;
+        ESTRATOS_DEBUG(TEXT("event=map_toggle open=%d visited=%d"), bMapOpen, ExploredColumns.Num());
+    }
+    if (HasCaveWaypoint() && Player->WasInputKeyJustPressed(EKeys::N))
+    {
+        bCaveWaypoint = !bCaveWaypoint;
+        ESTRATOS_DEBUG(TEXT("event=waypoint target=%s"), bCaveWaypoint ? TEXT("cave") : TEXT("post"));
+    }
     UpdateFrontierPrefetch();
     LoadNextPendingChunk();
     if (bAuditFrontier)
@@ -668,12 +709,14 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         ShaleCount -= 2;
         CrystalCount -= 2;
         bHasRepeater = true;
+        ESTRATOS_DEBUG(TEXT("event=craft item=repeater shale=%d crystals=%d"), ShaleCount, CrystalCount);
     }
     if (bHasRepeater && FVector::Dist(Character->GetActorLocation(), BeaconPosition) < 225.f &&
         Player->WasInputKeyJustPressed(EKeys::E))
     {
         bHasRepeater = false;
         bSignalRestored = true;
+        ESTRATOS_DEBUG(TEXT("event=beacon_restored"));
         UpdateBeacon();
     }
     if (GEngine)
@@ -697,6 +740,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     Query.AddIgnoredActor(Character);
     if (!GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + View.Vector() * 600.f, ECC_Visibility, Query))
     {
+        ESTRATOS_DEBUG(TEXT("event=voxel_action action=%s result=no_target"), bRemove ? TEXT("remove") : TEXT("place"));
         return;
     }
     const Cell Position = CellAt(Hit.ImpactPoint + Hit.ImpactNormal * (bRemove ? -1.f : 1.f));
@@ -717,10 +761,20 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     const FVector Min = ToVector(Position) * CellSize;
     const FBox NewBlock(Min, Min + FVector(CellSize));
     int32& Supply = SelectedBlock == Block::Crystal ? CrystalCount : ShaleCount;
-    if (Supply > 0 && Voxels.Get(Position) == Block::Air && !NewBlock.Intersect(Character->GetCapsuleComponent()->Bounds.GetBox()))
+    const bool bOccupied = Voxels.Get(Position) != Block::Air;
+    const bool bOverlapsPlayer = NewBlock.Intersect(Character->GetCapsuleComponent()->Bounds.GetBox());
+    if (Supply > 0 && !bOccupied && !bOverlapsPlayer)
     {
         WriteBlock(Position, SelectedBlock);
         --Supply;
         RefreshCell(Position);
     }
+    else
+    {
+        ESTRATOS_DEBUG(TEXT("event=voxel_action action=place result=%s x=%d y=%d z=%d"),
+            Supply <= 0 ? TEXT("no_material") : bOccupied ? TEXT("occupied") : TEXT("player_overlap"),
+            Position.x, Position.y, Position.z);
+    }
 }
+
+#undef ESTRATOS_DEBUG
