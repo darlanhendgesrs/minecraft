@@ -180,90 +180,95 @@ K salva as ferramentas, o equipamento, o material selecionado, as mudas em cresc
 
 ### Próximos 50 requisitos
 
-Todos começam pendentes. Os títulos descrevem a implementação do Estratos e os IDs remetem ao backlog mestre. Os lotes abaixo seguem a ordem das fases. Para cada entrega, registre a evidência de teste; use cenários `ESTRATOS_AUDIT` para comportamentos que o personagem consegue repetir.
+Os itens abaixo são a fila de implementação. F003 já está implementado para mundos novos e aguarda seu Play no Unreal. Os demais itens deste bloco seguem pendentes.
 
 #### Lote 1 · Voxel Engine e escala
 
-| ID | Entrega | Critério de aceite |
-| --- | --- | --- |
-| F003 | Expansão além do eixo leste | Explorar duas direções sem interromper a geração nem alterar saves anteriores. |
-| F039 | Texturas por material | Rocha, solo e madeira têm texturas distintas que se repetem sem esticar em faces unidas. |
-| F040 | Visibilidade por câmera | A captura mostra que chunks fora do campo de visão não entram no desenho. |
-| F041 | Oclusão | Em um cenário fechado, objetos atrás do terreno deixam de gerar trabalho de desenho verificável. |
-| F042 | Detalhe por distância | Ao se afastar, a geometria distante simplifica e a área próxima mantém a colisão. |
-| F043 | Distância de renderização | Alterar a configuração mostra ou oculta chunks na distância escolhida. |
-| F044 | Distância de simulação | Eventos de crescimento distantes pausam e retomam sem perder progresso. |
-| F022 | Catálogo de blocos | Cada tipo possui ID estável e adicionar uma definição não altera os IDs dos saves. |
-| F023 | Propriedades de blocos | O catálogo resolve material, solidez e recurso dado na quebra. |
-| F033 | Dureza configurável | O tempo de extração vem da definição do bloco. Casos existentes mantêm os tempos testados. |
+| ID | Entrega |
+| --- | --- |
+| F003 | Expansão além do eixo leste · código publicado, Play pendente |
+| F039 | Texturas por material |
+| F040 | Visibilidade por câmera |
+| F041 | Oclusão |
+| F042 | Detalhe por distância |
+| F043 | Distância de renderização |
+| F044 | Distância de simulação |
+| F022 | Catálogo de blocos |
+| F023 | Propriedades de blocos |
+| F033 | Dureza configurável |
 
 #### Lote 2 · Living World
 
-| ID | Entrega | Critério de aceite |
-| --- | --- | --- |
-| F008 | Montanhas | Encontrar relevo alto gerado pela semente, com ao menos um caminho de subida. |
-| F009 | Colinas | Encontrar elevações menores com transição caminhável. |
-| F010 | Planícies | Encontrar áreas amplas e abertas adequadas para construir. |
-| F018 | Camadas geológicas | Cavar em profundidade revela uma sequência previsível de materiais. |
-| F019 | Minério por profundidade | A distribuição por altura pode ser reproduzida e medida na mesma semente. |
-| F020 | Transições de biomas | Atravessar dois biomas sem lacunas nem degrau abrupto na divisão. |
-| F072 | Espécies de árvores | Encontrar duas espécies originais com silhuetas e distribuição diferentes. |
-| F074 | Grama de superfície | A vegetação aparece no solo adequado e respeita edições do jogador. |
-| F075 | Flores | Flores originais aparecem no bioma correto e podem ser removidas. |
-| F086 | Nuvens | Ver nuvens se moverem no céu sem impedir a leitura do sol. |
+| ID | Entrega |
+| --- | --- |
+| F008 | Montanhas |
+| F009 | Colinas |
+| F010 | Planícies |
+| F018 | Camadas geológicas |
+| F019 | Minério por profundidade |
+| F020 | Transições de biomas |
+| F072 | Espécies de árvores |
+| F074 | Grama de superfície |
+| F075 | Flores |
+| F086 | Nuvens |
 
 #### Lote 3 · Player Interaction
 
-| ID | Entrega | Critério de aceite |
-| --- | --- | --- |
-| F099 | Corrida | O comando aumenta a velocidade enquanto mantido e libera sem travar. |
-| F101 | Agachamento | A cápsula baixa e só volta à altura normal com espaço para levantar. |
-| F112 | Barra de nove slots | Nove atalhos exibem seus itens, o slot ativo e a quantidade. |
-| F115 | Pilhas de itens | A coleta agrupa unidades do mesmo item sem perder quantidade. |
-| F116 | Limites por pilha | O excedente vai para outra pilha ou fica no chão quando não couber. |
-| F117 | Arrastar itens | Mover entre dois slots preserva quantidade e respeita o limite. |
-| F118 | Dividir pilha | Separar parte da pilha conserva o total em ambos os slots. |
-| F122 | Soltar itens | O item sai do inventário e aparece no mundo com a quantidade correta. |
-| F123 | Recolher itens | Aproximar-se de um item recupera o que cabe no inventário. |
-| F129 | Feedback de mineração | O alvo mostra estágios de progresso e limpa o efeito ao soltar ou desviar a mira. |
+| ID | Entrega |
+| --- | --- |
+| F099 | Corrida |
+| F101 | Agachamento |
+| F112 | Barra de nove slots |
+| F115 | Pilhas de itens |
+| F116 | Limites por pilha |
+| F117 | Arrastar itens |
+| F118 | Dividir pilha |
+| F122 | Soltar itens |
+| F123 | Recolher itens |
+| F129 | Feedback de mineração |
 
 #### Lote 4 · Survival
 
-| ID | Entrega | Critério de aceite |
-| --- | --- | --- |
-| F140 | Livro de receitas | Consultar receitas e identificar ingredientes faltantes no jogo. |
-| F142 | Estação térmica | Um bloco original aceita material e mostra o processamento. |
-| F143 | Combustível | O processamento consome combustível e pausa em estado consistente se faltar. |
-| F144 | Refinar minério | A estação produz o material refinado, preservando o saldo na saída. |
-| F145 | Cozinhar alimentos | Uma receita válida produz alimento; materiais inválidos não são consumidos. |
-| F164 | Durabilidade | Ferramentas perdem durabilidade no uso válido e quebram ao zerar. |
-| F166 | Vida | O HUD representa o valor atual, que diminui com dano. |
-| F167 | Fome | Atividades afetam a fome e o HUD mostra a mudança. |
-| F170 | Alimentação | Consumir um alimento válido remove uma unidade e recupera fome. |
-| F171 | Regeneração | Vida volta gradualmente nas condições definidas e para quando elas deixam de valer. |
+| ID | Entrega |
+| --- | --- |
+| F140 | Livro de receitas |
+| F142 | Estação térmica |
+| F143 | Combustível |
+| F144 | Refinar minério |
+| F145 | Cozinhar alimentos |
+| F164 | Durabilidade |
+| F166 | Vida |
+| F167 | Fome |
+| F170 | Alimentação |
+| F171 | Regeneração |
 
 #### Lote 5 · Living Entities
 
-| ID | Entrega | Critério de aceite |
-| --- | --- | --- |
-| F220 | Fauna associada à região | Uma criatura passiva original aparece no bioma previsto pela semente. |
-| F236 | Movimento autônomo | A criatura se desloca sem comandos do jogador. |
-| F237 | Navegação sobre voxels | A criatura contorna um obstáculo em um trajeto possível. |
-| F238 | Obstáculos e bordas | A criatura interrompe a marcha diante de bloqueio ou queda. |
-| F239 | Detecção de jogador | A criatura muda de comportamento quando o jogador entra no alcance. |
-| F245 | Fuga | A criatura se afasta mantendo os pés em terreno válido. |
-| F248 | Surgimento por bioma | A mesma regra limita os nascimentos ao bioma configurado. |
-| F249 | Descarregamento de entidades | Criaturas distantes saem da simulação sem duplicar quando a região é revisitada. |
-| F251 | Ataque corpo a corpo | Um acerto ao alcance aplica dano; atacar fora do alcance não aplica. |
-| F258 | Intervalo de ataques | Dois comandos antes do intervalo não causam dois acertos. |
+| ID | Entrega |
+| --- | --- |
+| F220 | Fauna associada à região |
+| F236 | Movimento autônomo |
+| F237 | Navegação sobre voxels |
+| F238 | Obstáculos e bordas |
+| F239 | Detecção de jogador |
+| F245 | Fuga |
+| F248 | Surgimento por bioma |
+| F249 | Descarregamento de entidades |
+| F251 | Ataque corpo a corpo |
+| F258 | Intervalo de ataques |
 
 ### Continuação do backlog
 
-Depois dos 50 itens acima, veja os [próximos 150 requisitos](docs/REQUISITOS_PROXIMOS_150.md), em 15 lotes com critérios de aceite. Esses itens estão planejados e não entram no contador de funcionalidades concluídas.
+Depois dos 50 itens acima, veja os [próximos 150 requisitos](docs/REQUISITOS_PROXIMOS_150.md), em 15 lotes. Esses itens estão planejados e não entram no contador de funcionalidades concluídas.
 
 ### Fluxo de implementação
 
-1. Escolher o próximo item e registrar dependências e critério de aceite.
+1. Escolher o próximo item na fila e implementar as dependências necessárias.
 2. Implementar em mudanças pequenas e publicar commits diretamente na `main`.
 3. Rodar os testes C++ aplicáveis. Para mudanças que afetam o jogo, validar a compilação e o Play no Unreal 5.8.
 4. Atualizar o status no README. Marcar **OK** após validar o aceite e registrar a evidência; quando depender do editor, anotar **Play pendente**.
+
+
+### Expansão em quatro direções
+
+Mundos novos usam a revisão 4. A partir da ilha inicial, o terreno continua também para norte, sul e oeste. A expansão a leste e o vão original até o posto são preservados. Os saves das revisões 1 a 3 continuam com o terreno anterior.

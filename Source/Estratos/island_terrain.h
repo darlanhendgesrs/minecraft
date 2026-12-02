@@ -65,7 +65,8 @@ inline void GenerateSignalIsland(VoxelWorld& world) {
 enum class FrontierRegion { Meadow, Ridge, Plateau };
 constexpr int LegacyTerrainRevision = 1;
 constexpr int RegionalTerrainRevision = 2;
-constexpr int CurrentTerrainRevision = 3;
+constexpr int CaveTerrainRevision = 3;
+constexpr int CurrentTerrainRevision = 4;
 
 inline int SupportedTerrainRevision(int revision) {
     return revision >= LegacyTerrainRevision && revision <= CurrentTerrainRevision
@@ -96,7 +97,19 @@ inline int RegionalSurface(int x, int y, std::uint32_t seed) {
     return ramp + variation;
 }
 
-// Each eastward column can be generated independently of the order of exploration.
+inline bool FrontierIncludes(int x, int y, int revision) {
+    if (x >= 24) { return true; }
+    // Preserve both original islands and their gap. The other edges open into new terrain.
+    return revision >= CurrentTerrainRevision && (x <= -11 || y <= -8 || y >= 8);
+}
+
+inline bool FrontierColumnMayExist(int originX, int originY, int revision) {
+    constexpr int last = VoxelWorld::ChunkSize - 1;
+    return FrontierIncludes(originX, originY, revision) ||
+        FrontierIncludes(originX + last, originY + last, revision);
+}
+
+// Every frontier column can be generated independently of the order of exploration.
 template <typename Visitor>
 void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor visit, int revision = LegacyTerrainRevision) {
     constexpr int size = VoxelWorld::ChunkSize;
@@ -104,14 +117,14 @@ void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor v
         for (int dx = 0; dx < size; ++dx) {
             const int x = originX + dx;
             const int y = originY + dy;
-            if (x < 24) { continue; }
+            if (!FrontierIncludes(x, y, revision)) { continue; }
             const auto variation = SampleTerrain(x / 4, (y / 4) - (y % 4 < 0), seed);
             const bool regional = revision >= RegionalTerrainRevision;
-            const auto region = RegionAt(x);
-            const int top = regional ? RegionalSurface(x, y, seed)
+            const auto region = x < -24 ? FrontierRegion::Ridge : RegionAt(x);
+            const int top = regional ? (x < 24 ? static_cast<int>(variation % 2) : RegionalSurface(x, y, seed))
                                      : (x < 28 ? 0 : static_cast<int>(variation % 3));
             for (int z = -3; z <= top; ++z) {
-                const bool caves = revision >= CurrentTerrainRevision;
+                const bool caves = revision >= CaveTerrainRevision;
                 if (caves && IsCaveAir(x, y, z)) { continue; }
                 Block material = caves && IsCaveOre(x, y, z, seed) ? Block::CrystalOre : Block::Shale;
                 if (z == top) {

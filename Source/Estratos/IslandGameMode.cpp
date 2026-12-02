@@ -244,7 +244,7 @@ void AIslandGameMode::StartPlay()
     LocalFill->SetCastShadows(false);
     UpdateDayLighting();
 
-    if (TerrainRevision >= estratos::CurrentTerrainRevision)
+    if (TerrainRevision >= estratos::CaveTerrainRevision)
     {
         auto* CaveGlow = World.SpawnActor<APointLight>(FVector(10050, 450, 120), FRotator::ZeroRotator);
         auto* Glow = CastChecked<UPointLightComponent>(CaveGlow->GetLightComponent());
@@ -442,12 +442,13 @@ void AIslandGameMode::UpdateFrontierPrefetch()
     }
 
     TArray<FIntPoint> Missing;
-    const int32 NextX = ViewOrigin.X + 2 * Size;
-    if (NextX < Size) { return; }
-    for (int32 Dy = -Size; Dy <= Size; Dy += Size)
+    const FIntPoint Ahead(ViewOrigin.X + FrontierDirection.X * 2 * Size,
+        ViewOrigin.Y + FrontierDirection.Y * 2 * Size);
+    for (int32 Cross = -Size; Cross <= Size; Cross += Size)
     {
-        const FIntPoint Column(NextX, ViewOrigin.Y + Dy);
-        if (!GeneratedFrontierColumns.Contains(Column) && !PrefetchedFrontier.Contains(Column))
+        const FIntPoint Column(Ahead.X + FrontierDirection.Y * Cross, Ahead.Y + FrontierDirection.X * Cross);
+        if (estratos::FrontierColumnMayExist(Column.X, Column.Y, TerrainRevision) &&
+            !GeneratedFrontierColumns.Contains(Column) && !PrefetchedFrontier.Contains(Column))
         {
             Missing.Add(Column);
         }
@@ -479,7 +480,7 @@ void AIslandGameMode::GenerateNearbyFrontier(FIntVector Origin)
         for (int32 Dx = -Size; Dx <= Size; Dx += Size)
         {
             const FIntPoint Column(Origin.X + Dx, Origin.Y + Dy);
-            if (Column.X < Size || GeneratedFrontierColumns.Contains(Column)) { continue; }
+            if (!estratos::FrontierColumnMayExist(Column.X, Column.Y, TerrainRevision) || GeneratedFrontierColumns.Contains(Column)) { continue; }
             GeneratedFrontierColumns.Add(Column);
             const auto ApplyBlock = [this](Cell Position, Block Material)
             {
@@ -523,6 +524,16 @@ void AIslandGameMode::GenerateNearbyFrontier(FIntVector Origin)
 void AIslandGameMode::UpdateVisibleChunks(FIntVector Origin)
 {
     TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_UpdateVisibleChunks);
+    if (TerrainRevision >= estratos::CurrentTerrainRevision)
+    {
+        const int32 Dx = Origin.X - ViewOrigin.X;
+        const int32 Dy = Origin.Y - ViewOrigin.Y;
+        if (Dx != 0 || Dy != 0)
+        {
+            FrontierDirection = FMath::Abs(Dx) >= FMath::Abs(Dy)
+                ? FIntPoint(Dx < 0 ? -1 : 1, 0) : FIntPoint(0, Dy < 0 ? -1 : 1);
+        }
+    }
     ViewOrigin = Origin;
     GenerateNearbyFrontier(Origin);
     PendingChunks.Reset();

@@ -52,6 +52,7 @@ private:
     void LoadNextPendingChunk();
     bool NeedsChunk(FIntVector Origin) const;
     void RebuildChunk(FIntVector Origin);
+    FIntPoint FrontierDirection = FIntPoint(1, 0);
     FIntVector ViewOrigin = FIntVector::ZeroValue;
     double DayPhase = estratos::InitialDayPhase;
     float LightingUpdateElapsed = 0.f;

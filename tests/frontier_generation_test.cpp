@@ -54,7 +54,7 @@ int main() {
     for (const int x : {96, 80}) {
         VisitFrontierColumn(x, 0, 1729, [&](Cell position, Block material) {
             cave.Set(position, material);
-        }, CurrentTerrainRevision);
+        }, CaveTerrainRevision);
     }
     for (int x = 89; x <= 108; ++x) {
         const int floor = x <= 94 ? 92 - x : -2;
@@ -66,4 +66,20 @@ int main() {
     assert(regional.Get({100,4,0}) != Block::Air);
     assert(SupportedTerrainRevision(1) == 1 && SupportedTerrainRevision(2) == 2);
     assert(SupportedTerrainRevision(42) == LegacyTerrainRevision);
+    VoxelWorld allDirections;
+    for (const Cell column : {Cell{-16,0,0}, Cell{0,-16,0}, Cell{0,0,0}, Cell{16,0,0}}) {
+        assert(FrontierColumnMayExist(column.x, column.y, CurrentTerrainRevision));
+        VisitFrontierColumn(column.x, column.y, 1729, [&](Cell position, Block material) {
+            allDirections.Set(position, material);
+        }, CurrentTerrainRevision);
+    }
+    assert(allDirections.Get({-11,0,0}) != Block::Air);
+    assert(allDirections.Get({0,-8,0}) != Block::Air);
+    assert(allDirections.Get({0,8,0}) != Block::Air);
+    assert(allDirections.Get({24,0,0}) != Block::Air);
+    assert(allDirections.Get({12,0,0}) == Block::Air);
+    assert(allDirections.Get({0,0,0}) == Block::Air);
+    assert(!FrontierColumnMayExist(-16, 0, CaveTerrainRevision));
+    assert(!FrontierIncludes(0, -8, CaveTerrainRevision));
+    assert(SupportedTerrainRevision(CaveTerrainRevision) == CaveTerrainRevision);
 }
