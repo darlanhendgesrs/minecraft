@@ -16,7 +16,7 @@ void VisitExposedChunkFaces(const VoxelWorld& world, Cell origin, Visitor visit)
                     continue;
                 }
                 for (const Cell normal : directions) {
-                    if (world.Get({cell.x+normal.x, cell.y+normal.y, cell.z+normal.z}) == Block::Air) {
+                    if (!DefinitionFor(world.Get({cell.x+normal.x, cell.y+normal.y, cell.z+normal.z})).solid) {
                         visit(cell, normal, block);
                     }
                 }

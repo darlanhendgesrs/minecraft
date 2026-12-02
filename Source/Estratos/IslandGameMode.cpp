@@ -115,7 +115,7 @@ TArray<estratos::VoxelQuad> BuildChunkQuads(const estratos::VoxelWorld& Voxels, 
 AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>& Quads)
 {
     TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_ApplyChunkMeshAndCollision);
-    FMeshSection Sections[static_cast<int32>(Block::CrystalOre)];
+    FMeshSection Sections[estratos::BlockCatalog.size() - 1];
     for (const auto& Quad : Quads)
     {
         const int32 Section = static_cast<int32>(Quad.material) - 1;
@@ -137,11 +137,6 @@ AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>
 
     auto* BaseMaterial = LoadObject<UMaterialInterface>(nullptr,
         TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-    const FLinearColor Colors[] = {
-        FLinearColor(.28f, .52f, .34f), FLinearColor(.16f, .75f, .95f),
-        FLinearColor(.38f, .17f, .065f), FLinearColor(.10f, .61f, .17f),
-        FLinearColor(.31f, .65f, .17f), FLinearColor(.38f, .40f, .46f), FLinearColor(.15f, .46f, .85f)
-    };
     for (int32 Index = 0; Index < UE_ARRAY_COUNT(Sections); ++Index)
     {
         const FMeshSection& Section = Sections[Index];
@@ -155,7 +150,8 @@ AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>
         if (BaseMaterial)
         {
             auto* Tint = UMaterialInstanceDynamic::Create(BaseMaterial, Mesh);
-            Tint->SetVectorParameterValue(TEXT("Color"), Colors[Index]);
+            const auto& Color = estratos::BlockCatalog[Index + 1].color;
+            Tint->SetVectorParameterValue(TEXT("Color"), FLinearColor(Color[0], Color[1], Color[2]));
             Mesh->SetMaterial(Index, Tint);
         }
     }
@@ -317,7 +313,7 @@ void AIslandGameMode::LoadProgress()
         Seed, TerrainRevision, Edits.Num(), ExploredColumns.Num(), WoodCount, SaplingCount);
     for (const auto& Edit : Edits)
     {
-        if (Edit.Value >= static_cast<int32>(Block::Air) && Edit.Value <= static_cast<int32>(Block::Leaves))
+        if (estratos::IsKnownBlock(Edit.Value))
         {
             Voxels.Set({Edit.Key.X, Edit.Key.Y, Edit.Key.Z}, static_cast<Block>(Edit.Value));
         }

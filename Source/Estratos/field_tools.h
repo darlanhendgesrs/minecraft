@@ -4,22 +4,6 @@
 
 namespace estratos {
 
-enum class Tool : int { Hand, Axe, Pickaxe };
-
-inline double MiningSeconds(Block block, Tool tool) {
-    switch (block) {
-        case Block::Leaves: return .22;
-        case Block::Bark: return tool == Tool::Axe ? .35 : 1.0;
-        case Block::Crystal:
-        case Block::CrystalOre: return tool == Tool::Pickaxe ? .55 : 1.65;
-        case Block::Shale:
-        case Block::Slate: return tool == Tool::Pickaxe ? .35 : 1.1;
-        case Block::Grass: return .45;
-        case Block::Air: return 0.0;
-    }
-    return 0.0;
-}
-
 inline bool CraftTool(Tool tool, bool& owned, int& wood, int& rock) {
     const int woodCost = tool == Tool::Axe ? 2 : 1;
     const int rockCost = tool == Tool::Axe ? 1 : 2;

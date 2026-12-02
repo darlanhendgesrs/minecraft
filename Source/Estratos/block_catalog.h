@@ -1,0 +1,53 @@
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+
+namespace estratos {
+
+enum class Block : std::uint8_t {
+    Air = 0, Shale = 1, Crystal = 2, Bark = 3, Leaves = 4,
+    Grass = 5, Slate = 6, CrystalOre = 7
+};
+
+enum class Tool : int { Hand, Axe, Pickaxe };
+enum class Resource { None, Rock, Crystal, Wood, Sapling };
+
+struct BlockDefinition {
+    Block id;
+    bool solid;
+    Resource drop;
+    unsigned dropInterval;
+    double handSeconds;
+    Tool preferredTool;
+    double toolSeconds;
+    std::array<float, 3> color;
+};
+
+inline constexpr std::array<BlockDefinition, 8> BlockCatalog{{
+    {Block::Air,        false, Resource::None,    1, 0.0,  Tool::Hand,    0.0,  {0, 0, 0}},
+    {Block::Shale,      true,  Resource::Rock,    1, 1.1,  Tool::Pickaxe, .35,  {.28f, .52f, .34f}},
+    {Block::Crystal,    true,  Resource::Crystal, 1, 1.65, Tool::Pickaxe, .55,  {.16f, .75f, .95f}},
+    {Block::Bark,       true,  Resource::Wood,    1, 1.0,  Tool::Axe,     .35,  {.38f, .17f, .065f}},
+    {Block::Leaves,     true,  Resource::Sapling, 4, .22,  Tool::Hand,    .22,  {.10f, .61f, .17f}},
+    {Block::Grass,      true,  Resource::Rock,    1, .45,  Tool::Hand,    .45,  {.31f, .65f, .17f}},
+    {Block::Slate,      true,  Resource::Rock,    1, 1.1,  Tool::Pickaxe, .35,  {.38f, .40f, .46f}},
+    {Block::CrystalOre, true,  Resource::Crystal, 1, 1.65, Tool::Pickaxe, .55,  {.15f, .46f, .85f}}
+}};
+
+constexpr bool IsKnownBlock(int id) {
+    return id >= 0 && static_cast<std::size_t>(id) < BlockCatalog.size()
+        && static_cast<int>(BlockCatalog[static_cast<std::size_t>(id)].id) == id;
+}
+
+constexpr const BlockDefinition& DefinitionFor(Block block) {
+    return BlockCatalog[IsKnownBlock(static_cast<int>(block)) ? static_cast<std::size_t>(block) : 0];
+}
+
+constexpr double MiningSeconds(Block block, Tool tool) {
+    const auto& definition = DefinitionFor(block);
+    return definition.preferredTool == tool ? definition.toolSeconds : definition.handSeconds;
+}
+
+}

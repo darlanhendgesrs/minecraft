@@ -193,9 +193,9 @@ Os itens abaixo são a fila de implementação. F003 já está implementado para
 | F042 | Detalhe por distância |
 | F043 | Distância de renderização |
 | F044 | Distância de simulação |
-| F022 | Catálogo de blocos |
-| F023 | Propriedades de blocos |
-| F033 | Dureza configurável |
+| F022 | Catálogo de blocos · código publicado, Play pendente |
+| F023 | Propriedades de blocos · código publicado, Play pendente |
+| F033 | Dureza configurável · código publicado, Play pendente |
 
 #### Lote 2 · Living World
 
@@ -260,6 +260,10 @@ Os itens abaixo são a fila de implementação. F003 já está implementado para
 ### Continuação do backlog
 
 Depois dos 50 itens acima, veja os [próximos 150 requisitos](docs/REQUISITOS_PROXIMOS_150.md), em 15 lotes. Esses itens estão planejados e não entram no contador de funcionalidades concluídas.
+
+### Catálogo de blocos
+
+F022, F023 e F033: IDs do save ficam explícitos e a mesma definição em C++ reúne cor, solidez, recurso, dureza e ferramenta preferida. As cores, os tempos e os recursos dos blocos existentes foram mantidos. Testes C++ aprovados; Play no Unreal pendente.
 
 ### Fluxo de implementação
 
