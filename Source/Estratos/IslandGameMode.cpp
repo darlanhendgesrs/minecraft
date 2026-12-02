@@ -22,6 +22,7 @@
 #include "Materials/MaterialInterface.h"
 #include "ProceduralMeshComponent.h"
 #include "voxel_faces.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "island_terrain.h"
 
 namespace
@@ -43,36 +44,47 @@ struct FMeshSection
     TArray<FVector> Normals;
     TArray<int32> Triangles;
 
-    void AddFace(Cell Position, Cell Direction)
+    void AddQuad(const estratos::VoxelQuad& Quad, Cell Origin)
     {
-        const FVector Normal = ToVector(Direction);
-        const FVector Reference = Direction.z == 0 ? FVector::UpVector : FVector::ForwardVector;
-        const FVector U = FVector::CrossProduct(Reference, Normal);
-        const FVector V = FVector::CrossProduct(Normal, U);
-        const FVector Center = (ToVector(Position) + FVector(.5) + Normal * .5) * CellSize;
+        const FVector Normal = ToVector(Quad.normal);
+        const FVector U = ToVector(Quad.width) * CellSize;
+        const FVector V = ToVector(Quad.height) * CellSize;
+        const FVector LocalCell = ToVector(Quad.cell) - ToVector(Origin);
+        const FVector Corner = (LocalCell + (Normal + Normal.GetAbs()) * .5) * CellSize;
         const int32 First = Vertices.Num();
-        for (const FVector& Offset : {-U-V, U-V, U+V, -U+V})
+        for (const FVector& Offset : {FVector::ZeroVector, U, U + V, V})
         {
-            Vertices.Add(Center + Offset * (CellSize * .5));
+            Vertices.Add(Corner + Offset);
             Normals.Add(Normal);
         }
-        Triangles.Append({First, First+2, First+1, First, First+3, First+2});
+        if (FVector::DotProduct(FVector::CrossProduct(U, V), Normal) > 0)
+        {
+            Triangles.Append({First, First+2, First+1, First, First+3, First+2});
+        }
+        else
+        {
+            Triangles.Append({First, First+1, First+2, First, First+2, First+3});
+        }
     }
 };
 
 AActor* SpawnChunk(UWorld& World, const estratos::VoxelWorld& Voxels, Cell Origin)
 {
     FMeshSection Sections[2];
-    estratos::VisitExposedChunkFaces(Voxels, Origin, [&Sections, Origin](Cell Position, Cell Normal, Block Material)
     {
-        const int32 Section = Material == Block::Crystal ? 1 : 0;
-        Sections[Section].AddFace({Position.x-Origin.x, Position.y-Origin.y, Position.z-Origin.z}, Normal);
-    });
+        TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_BuildChunkQuads);
+        estratos::VisitMergedChunkFaces(Voxels, Origin, [&Sections, Origin](const estratos::VoxelQuad& Quad)
+        {
+            const int32 Section = Quad.material == Block::Crystal ? 1 : 0;
+            Sections[Section].AddQuad(Quad, Origin);
+        });
+    }
     if (Sections[0].Vertices.IsEmpty() && Sections[1].Vertices.IsEmpty())
     {
         return nullptr;
     }
 
+    TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_ApplyChunkMeshAndCollision);
     AActor* Chunk = World.SpawnActor<AActor>();
     auto* Mesh = NewObject<UProceduralMeshComponent>(Chunk);
     Chunk->AddInstanceComponent(Mesh);
@@ -226,6 +238,7 @@ bool AIslandGameMode::WriteBlock(Cell Position, Block Material)
 
 void AIslandGameMode::RebuildChunk(FIntVector Origin)
 {
+    ChunksWithoutFaces.Remove(Origin);
     if (TObjectPtr<AActor> Existing; ChunkActors.RemoveAndCopyValue(Origin, Existing))
     {
         Existing->SetActorEnableCollision(false);
@@ -235,6 +248,10 @@ void AIslandGameMode::RebuildChunk(FIntVector Origin)
     if (AActor* Chunk = SpawnChunk(*GetWorld(), Voxels, {Origin.X, Origin.Y, Origin.Z}))
     {
         ChunkActors.Add(Origin, Chunk);
+    }
+    else
+    {
+        ChunksWithoutFaces.Add(Origin);
     }
 }
 
@@ -248,6 +265,7 @@ bool AIslandGameMode::IsChunkVisible(FIntVector Origin) const
 
 void AIslandGameMode::UpdateVisibleChunks(FIntVector Origin)
 {
+    TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_UpdateVisibleChunks);
     ViewOrigin = Origin;
     for (auto It = ChunkActors.CreateIterator(); It; ++It)
     {
@@ -261,7 +279,7 @@ void AIslandGameMode::UpdateVisibleChunks(FIntVector Origin)
     Voxels.VisitChunkOrigins([this](Cell Chunk)
     {
         const FIntVector Key(Chunk.x, Chunk.y, Chunk.z);
-        if (IsChunkVisible(Key) && !ChunkActors.Contains(Key)) { RebuildChunk(Key); }
+        if (IsChunkVisible(Key) && !ChunkActors.Contains(Key) && !ChunksWithoutFaces.Contains(Key)) { RebuildChunk(Key); }
     });
 }
 

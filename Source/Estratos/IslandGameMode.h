@@ -18,6 +18,7 @@ public:
 private:
     estratos::VoxelWorld Voxels;
     UPROPERTY() TMap<FIntVector, TObjectPtr<AActor>> ChunkActors;
+    TSet<FIntVector> ChunksWithoutFaces;
     void RebuildChunk(FIntVector Origin);
     FIntVector ViewOrigin = FIntVector::ZeroValue;
     int32 Seed = 1729;

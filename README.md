@@ -70,9 +70,9 @@ O [backlog mestre do Estratos](https://chatgpt.com/share/6b101ce0-2eac-83eb-a8ff
 
 ## Acompanhamento do desenvolvimento
 
-**0,0% · 0/450 funcionalidades contabilizadas · 0/33 módulos concluídos.**
+**0,4% · 2/450 funcionalidades contabilizadas · 0/33 módulos concluídos.**
 
-O indicador começa no estado do backlog mestre. O código da V1 já cobre partes dele e será conferido na fase correspondente. Um ID `Fxxx` entra no contador depois de cumprir seu aceite, com evidência registrada. Uma implementação parcial fica visível sem contar como concluída. A porcentagem geral é calculada sobre 450 funcionalidades, e cada um dos 33 módulos só é marcado como concluído quando todos os seus itens forem aceitos.
+O código da V1 já cobre partes do backlog mestre e será conferido na fase correspondente. Um ID `Fxxx` entra no contador depois de cumprir seu aceite, com evidência registrada. Uma implementação parcial fica visível sem contar como concluída. A porcentagem geral é calculada sobre 450 funcionalidades, e cada um dos 33 módulos só é marcado como concluído quando todos os seus itens forem aceitos.
 
 **Fase atual: 01 · Voxel Engine.** O primeiro lote abaixo já pertence a esta fase. Os demais lotes seguem a sequência acima. Os requisitos `R01–R18` continuam como histórico de entregas e referência de testes.
 
@@ -80,18 +80,24 @@ O indicador começa no estado do backlog mestre. O código da V1 já cobre parte
 
 | Ordem | ID mestre | Trabalho e aceite | Status |
 | --- | --- | --- | --- |
-| 1 | F004 | Conferir coordenadas de chunks, incluindo fronteiras negativas. Preservar os testes da V1 como referência. | Base existente |
-| 2 | F036 | Medir o custo de gerar e aplicar uma malha por chunk ao caminhar e editar blocos. Registrar a referência do R09. | Base existente, medição pendente |
-| 3 | F037 | Confirmar que vizinhos sólidos ocultam faces, inclusive entre chunks. Usar os testes como proteção das próximas otimizações. | Base existente |
+| 1 | F004 | Conferir coordenadas de chunks, incluindo fronteiras negativas. Preservar os testes da V1 como referência. | OK · teste de armazenamento |
+| 2 | F036 | Medir o custo de gerar e aplicar uma malha por chunk ao caminhar e editar blocos. Registrar a referência do R09. | Instrumentado, medição pendente |
+| 3 | F037 | Confirmar que vizinhos sólidos ocultam faces, inclusive entre chunks. Usar os testes como proteção das próximas otimizações. | OK · testes de faces e de cobertura |
 | 4 | F045 | Reprocessar apenas os chunks afetados por edições reais. Editar no centro atualiza um chunk; editar numa borda também atualiza o vizinho afetado. | Parcial |
 | 5 | F046 | Priorizar os chunks próximos, com um limite de trabalho por frame. A travessia mantém o chão sob o jogador. | Pendente |
 | 6 | F049 | Calcular os dados de malha em segundo plano e aplicá-los na thread de jogo. Uma edição nova invalida resultados antigos. | Pendente |
 | 7 | F050 | Medir e reduzir o custo da colisão. Clicar para editar e caminhar na sequência não causa queda através do terreno. | Pendente |
 | 8 | F005 | Carregar chunks ao se aproximar; atravessar uma borda várias vezes não duplica trabalho nem atores. | Parcial |
 | 9 | F006 | Descarregar chunks distantes; retornar à região preserva todas as edições. | Parcial |
-| 10 | F038 | Medir a oportunidade de juntar faces equivalentes. Validar o resultado com formas de referência e comparação da contagem de triângulos. | Pendente |
+| 10 | F038 | Medir a oportunidade de juntar faces equivalentes. Validar o resultado com formas de referência e comparação da contagem de triângulos. | Implementado, Play pendente |
 
 O primeiro passo é repetir o percurso que engasgou, com a mesma semente, configuração e máquina. Comparar o tempo de frame, em especial p95, e observar os picos nas fronteiras. Se a lentidão estiver fora do caminho de chunks, ajustar a ordem do lote com base na medição.
+
+### Evidência do lote 01
+
+- O teste de malha confirma a mesma cobertura, orientação de faces e separação por material, inclusive em chunks negativos e nas fronteiras. Uma placa homogênea de 16 × 16 × 1 blocos emite 6 quads em vez de 576 faces unitárias (12 em vez de 1.152 triângulos).
+- Chunks sem faces ficam registrados até uma edição alterar a região ou uma face vizinha. Isso evita refazer a mesma busca ao atravessar uma fronteira.
+- No Unreal Insights, grave uma captura de CPU e compare o mesmo percurso. Procure os eventos `Estratos_UpdateVisibleChunks`, `Estratos_BuildChunkQuads` e `Estratos_ApplyChunkMeshAndCollision`. A redução de triângulos é confirmada pelo teste C++; o tempo de frame e a colisão ainda precisam de validação no Play.
 
 ### Fluxo de implementação
 
