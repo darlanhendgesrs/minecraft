@@ -70,7 +70,7 @@ O [backlog mestre do Estratos](https://chatgpt.com/share/6b101ce0-2eac-83eb-a8ff
 
 ## Acompanhamento do desenvolvimento
 
-**2,2% · 10/450 funcionalidades contabilizadas · 0/33 módulos concluídos.**
+**2,4% · 11/450 funcionalidades contabilizadas · 0/33 módulos concluídos.**
 
 O código da V1 já cobre partes do backlog mestre e será conferido na fase correspondente. Um ID `Fxxx` entra no contador depois de cumprir seu aceite, com evidência registrada. Uma implementação parcial fica visível sem contar como concluída. A porcentagem geral é calculada sobre 450 funcionalidades, e cada um dos 33 módulos só é marcado como concluído quando todos os seus itens forem aceitos.
 
@@ -114,8 +114,9 @@ F007: pré-geração em segundo plano implementada; Play confirmado, captura do 
 
 ### Fase 02 · Living World
 
-- Bosque inicial: troncos e copas voxel gerados pela semente, com a faixa central livre. Teste C++ aprovado; Play desta integração pendente.
-- Céu e sol: iluminação diurna com atmosfera e disco solar. Play pendente. Tempo dinâmico e clima ficam nas próximas entregas da fase.
+- F071 · Bosque inicial: OK. No Play do Unreal 5.8, Darlan confirmou troncos e copas, caminho central e cristais acessíveis, e quebra de blocos com atualização da colisão.
+- Céu e sol estáticos: Play aprovado para céu, disco solar e iluminação. O ciclo dinâmico e o clima continuam pendentes. A intensidade do preenchimento do commit `92e22d5` fica sem aceite visual separado até confirmação específica.
+- Regressão da expansão: Play confirmou terreno novo e caminhável a leste do posto.
 - Próximo item: diferenciar as regiões do terreno em expansão, preservando a semente e as edições salvas.
 
 ### Fluxo de implementação
