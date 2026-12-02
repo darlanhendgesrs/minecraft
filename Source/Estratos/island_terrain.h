@@ -62,9 +62,26 @@ inline void GenerateSignalIsland(VoxelWorld& world) {
     }
 }
 
+enum class FrontierRegion { Meadow, Ridge, Plateau };
+constexpr int LegacyTerrainRevision = 1;
+constexpr int CurrentTerrainRevision = 2;
+
+inline FrontierRegion RegionAt(int x) {
+    return x < 48 ? FrontierRegion::Meadow : (x < 80 ? FrontierRegion::Ridge : FrontierRegion::Plateau);
+}
+
+inline int RegionalSurface(int x, int y, std::uint32_t seed) {
+    if (x < 28) { return 0; }
+    const auto patch = SampleTerrain(x / 8, y / 8 - (y % 8 < 0), seed);
+    const int variation = y >= -1 && y <= 1 ? 0 : static_cast<int>(patch % 2);
+    // A broad central trail rises by at most one block between adjacent cells.
+    const int ramp = x < 48 ? 0 : (x < 88 ? (x - 48) / 10 : 4);
+    return ramp + variation;
+}
+
 // Each eastward column can be generated independently of the order of exploration.
 template <typename Visitor>
-void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor visit) {
+void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor visit, int revision = LegacyTerrainRevision) {
     constexpr int size = VoxelWorld::ChunkSize;
     for (int dy = 0; dy < size; ++dy) {
         for (int dx = 0; dx < size; ++dx) {
@@ -72,10 +89,21 @@ void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor v
             const int y = originY + dy;
             if (x < 24) { continue; }
             const auto variation = SampleTerrain(x / 4, (y / 4) - (y % 4 < 0), seed);
-            const int top = x < 28 ? 0 : static_cast<int>(variation % 3);
+            const bool regional = revision == CurrentTerrainRevision;
+            const auto region = RegionAt(x);
+            const int top = regional ? RegionalSurface(x, y, seed)
+                                     : (x < 28 ? 0 : static_cast<int>(variation % 3));
             for (int z = -3; z <= top; ++z) {
-                const bool crystal = z == top && SampleTerrain(x, y, seed) % 29 == 0;
-                visit(Cell{x, y, z}, crystal ? Block::Crystal : Block::Shale);
+                Block material = Block::Shale;
+                if (z == top) {
+                    const auto density = regional && region == FrontierRegion::Plateau ? 7u : 29u;
+                    if (SampleTerrain(x, y, seed) % density == 0) {
+                        material = Block::Crystal;
+                    } else if (regional) {
+                        material = region == FrontierRegion::Meadow ? Block::Grass : Block::Slate;
+                    }
+                }
+                visit(Cell{x, y, z}, material);
             }
         }
     }

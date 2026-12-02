@@ -24,4 +24,30 @@ int main() {
             }
         }
     }
+    VoxelWorld regional, regionalReverse;
+    const auto grow = [](VoxelWorld& world, int x) {
+        VisitFrontierColumn(x, 0, 1729, [&](Cell position, Block material) {
+            world.Set(position, material);
+        }, CurrentTerrainRevision);
+    };
+    for (int x = 16; x <= 96; x += 16) { grow(regional, x); }
+    for (int x = 96; x >= 16; x -= 16) { grow(regionalReverse, x); }
+    int grass = 0, slate = 0, plateauCrystals = 0;
+    for (int x = 24; x < 112; ++x) {
+        const int z = RegionalSurface(x, 0, 1729);
+        if (x > 24) { assert(z - RegionalSurface(x-1, 0, 1729) <= 1); }
+        assert(regional.Get({x,0,z}) != Block::Air);
+        for (int y = 0; y < 16; ++y) {
+            for (int level = -3; level <= 6; ++level) {
+                const Cell cell{x,y,level};
+                const Block block = regional.Get(cell);
+                assert(block == regionalReverse.Get(cell));
+                grass += block == Block::Grass;
+                slate += block == Block::Slate;
+                plateauCrystals += x >= 80 && block == Block::Crystal;
+            }
+        }
+    }
+    assert(grass > 0 && slate > 0 && plateauCrystals > 0);
+    assert(regional.Get({23,0,0}) == Block::Air);
 }

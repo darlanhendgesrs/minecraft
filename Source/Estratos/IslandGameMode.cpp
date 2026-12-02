@@ -87,7 +87,7 @@ TArray<estratos::VoxelQuad> BuildChunkQuads(const estratos::VoxelWorld& Voxels, 
 AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>& Quads)
 {
     TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_ApplyChunkMeshAndCollision);
-    FMeshSection Sections[4];
+    FMeshSection Sections[static_cast<int32>(Block::Slate)];
     for (const auto& Quad : Quads)
     {
         const int32 Section = static_cast<int32>(Quad.material) - 1;
@@ -111,7 +111,8 @@ AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>
         TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     const FLinearColor Colors[] = {
         FLinearColor(.28f, .52f, .34f), FLinearColor(.16f, .75f, .95f),
-        FLinearColor(.38f, .17f, .065f), FLinearColor(.10f, .61f, .17f)
+        FLinearColor(.38f, .17f, .065f), FLinearColor(.10f, .61f, .17f),
+        FLinearColor(.31f, .65f, .17f), FLinearColor(.38f, .40f, .46f)
     };
     for (int32 Index = 0; Index < UE_ARRAY_COUNT(Sections); ++Index)
     {
@@ -225,6 +226,8 @@ void AIslandGameMode::LoadProgress()
     if (Save && Save->Version == 1)
     {
         Seed = Save->Seed;
+        TerrainRevision = Save->TerrainRevision == estratos::CurrentTerrainRevision
+            ? estratos::CurrentTerrainRevision : estratos::LegacyTerrainRevision;
         ResumePosition = Save->Position;
         ShaleCount = FMath::Max(0, Save->Shale);
         CrystalCount = FMath::Max(0, Save->Crystal);
@@ -249,6 +252,7 @@ void AIslandGameMode::SaveProgress(const FVector& Position) const
 {
     auto* Save = CastChecked<UIslandSave>(UGameplayStatics::CreateSaveGameObject(UIslandSave::StaticClass()));
     Save->Seed = Seed;
+    Save->TerrainRevision = TerrainRevision;
     Save->Position = Position;
     Save->Shale = ShaleCount;
     Save->Crystal = CrystalCount;
@@ -359,7 +363,7 @@ void AIslandGameMode::UpdateFrontierPrefetch()
     if (Missing.IsEmpty()) { return; }
 
     const uint32 WorldSeed = static_cast<uint32>(Seed);
-    FrontierJob = Async(EAsyncExecution::ThreadPool, [Columns = MoveTemp(Missing), WorldSeed]()
+    FrontierJob = Async(EAsyncExecution::ThreadPool, [Columns = MoveTemp(Missing), WorldSeed, Revision = TerrainRevision]()
     {
         TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_PrefetchFrontier);
         FFrontierBatch Batch;
@@ -367,7 +371,7 @@ void AIslandGameMode::UpdateFrontierPrefetch()
         {
             auto& Blocks = Batch.Add(Column);
             estratos::VisitFrontierColumn(Column.X, Column.Y, WorldSeed,
-                [&Blocks](Cell Position, Block Material) { Blocks.Add({Position, Material}); });
+                [&Blocks](Cell Position, Block Material) { Blocks.Add({Position, Material}); }, Revision);
         }
         return Batch;
     });
@@ -400,7 +404,7 @@ void AIslandGameMode::GenerateNearbyFrontier(FIntVector Origin)
             }
             else
             {
-                estratos::VisitFrontierColumn(Column.X, Column.Y, static_cast<uint32>(Seed), ApplyBlock);
+                estratos::VisitFrontierColumn(Column.X, Column.Y, static_cast<uint32>(Seed), ApplyBlock, TerrainRevision);
             }
             for (const int32 Z : {-Size, 0})
             {
@@ -578,7 +582,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         if (WriteBlock(Position, Block::Air))
         {
             if (Removed == Block::Crystal) { ++CrystalCount; }
-            if (Removed == Block::Shale) { ++ShaleCount; }
+            if (Removed == Block::Shale || Removed == Block::Grass || Removed == Block::Slate) { ++ShaleCount; }
             RefreshCell(Position);
         }
         return;

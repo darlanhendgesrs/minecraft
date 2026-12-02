@@ -29,6 +29,7 @@ private:
     bool NeedsChunk(FIntVector Origin) const;
     void RebuildChunk(FIntVector Origin);
     FIntVector ViewOrigin = FIntVector::ZeroValue;
+    int32 TerrainRevision = 2;
     int32 Seed = 1729;
     FVector ResumePosition = FVector(50, 50, 320);
     TMap<FIntVector, int32> Edits;

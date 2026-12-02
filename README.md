@@ -117,7 +117,9 @@ F007: pré-geração em segundo plano implementada; Play confirmado, captura do 
 - F071 · Bosque inicial: OK. No Play do Unreal 5.8, Darlan confirmou troncos e copas, caminho central e cristais acessíveis, e quebra de blocos com atualização da colisão.
 - Céu e sol estáticos: Play aprovado para céu, disco solar e iluminação. O ciclo dinâmico e o clima continuam pendentes. A intensidade do preenchimento do commit `92e22d5` fica sem aceite visual separado até confirmação específica.
 - Regressão da expansão: Play confirmou terreno novo e caminhável a leste do posto.
-- Próximo item: diferenciar as regiões do terreno em expansão, preservando a semente e as edições salvas.
+- R10 · Regiões na expansão: implementado, Play pendente. Um mundo novo tem campo verde a partir de X=24, crista rochosa a partir de X=48 e platô com mais cristais a partir de X=80. A faixa central sobe em degraus de um bloco. Os testes cobrem as três regiões e a geração fora de ordem.
+- Saves existentes mantêm a revisão original do terreno. Para ver as três regiões, inicie sem o slot local `EstratosV1`. Se quiser preservar seu mundo atual, mova o save para uma pasta de backup antes desse teste.
+- Próximo item: ciclo de dia e noite, com horário persistido.
 
 ### Fluxo de implementação
 
