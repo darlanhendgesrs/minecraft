@@ -22,8 +22,8 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | ID | Entrega |
 | --- | --- |
 | F011 | Vales · implementado, Play pendente |
-| F012 | Rios |
-| F013 | Lagos |
+| F012 | Rios · implementado, Play pendente |
+| F013 | Lagos · implementado, Play pendente |
 | F014 | Oceanos |
 | F016 | Ravinas |
 | F051 | Campos abertos |
@@ -57,7 +57,7 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | F093 | Neve |
 | F094 | Luz por voxel |
 | F095 | Luz artificial |
-| F196 | Água |
+| F196 | Água · geração, renderização e passagem pelo bloco implementadas, Play pendente |
 | F198 | Propagação de fluidos |
 | F199 | Fluxo por gravidade |
 | F200 | Correntes |

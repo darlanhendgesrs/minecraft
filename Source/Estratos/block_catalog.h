@@ -8,7 +8,7 @@ namespace estratos {
 
 enum class Block : std::uint8_t {
     Air = 0, Shale = 1, Crystal = 2, Bark = 3, Leaves = 4,
-    Grass = 5, Slate = 6, CrystalOre = 7, PaleBark = 8, NeedleLeaves = 9, MeadowTuft = 10, MeadowFlower = 11
+    Grass = 5, Slate = 6, CrystalOre = 7, PaleBark = 8, NeedleLeaves = 9, MeadowTuft = 10, MeadowFlower = 11, Water = 12
 };
 
 enum class Tool : int { Hand, Axe, Pickaxe };
@@ -25,7 +25,7 @@ struct BlockDefinition {
     std::array<float, 3> color;
 };
 
-inline constexpr std::array<BlockDefinition, 12> BlockCatalog{{
+inline constexpr std::array<BlockDefinition, 13> BlockCatalog{{
     {Block::Air,        false, Resource::None,    1, 0.0,  Tool::Hand,    0.0,  {0, 0, 0}},
     {Block::Shale,      true,  Resource::Rock,    1, 1.1,  Tool::Pickaxe, .35,  {.28f, .52f, .34f}},
     {Block::Crystal,    true,  Resource::Crystal, 1, 1.65, Tool::Pickaxe, .55,  {.16f, .75f, .95f}},
@@ -37,7 +37,8 @@ inline constexpr std::array<BlockDefinition, 12> BlockCatalog{{
     {Block::PaleBark,   true,  Resource::Wood,    1, 1.0,  Tool::Axe,     .35,  {.76f, .65f, .48f}},
     {Block::NeedleLeaves, true, Resource::Sapling, 4, .22, Tool::Hand,   .22,  {.06f, .35f, .24f}},
     {Block::MeadowTuft,  false, Resource::None, 1, 0.0, Tool::Hand, 0.0, {.22f, .58f, .10f}},
-    {Block::MeadowFlower,false, Resource::None, 1, 0.0, Tool::Hand, 0.0, {.97f, .50f, .71f}}
+    {Block::MeadowFlower,false, Resource::None, 1, 0.0, Tool::Hand, 0.0, {.97f, .50f, .71f}},
+    {Block::Water,      false, Resource::None, 1, 0.0, Tool::Hand, 0.0, {.045f, .32f, .67f}}
 }};
 
 constexpr bool IsMeadowPlant(Block block) {

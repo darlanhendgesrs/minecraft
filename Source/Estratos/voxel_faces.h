@@ -12,11 +12,12 @@ void VisitExposedChunkFaces(const VoxelWorld& world, Cell origin, Visitor visit)
             for (int x = 0; x < VoxelWorld::ChunkSize; ++x) {
                 const Cell cell{origin.x+x, origin.y+y, origin.z+z};
                 const Block block = world.Get(cell);
-                if (!DefinitionFor(block).solid) {
+                if (!DefinitionFor(block).solid && block != Block::Water) {
                     continue;
                 }
                 for (const Cell normal : directions) {
-                    if (!DefinitionFor(world.Get({cell.x+normal.x, cell.y+normal.y, cell.z+normal.z})).solid) {
+                    const auto neighbor = world.Get({cell.x+normal.x, cell.y+normal.y, cell.z+normal.z});
+                    if (!DefinitionFor(neighbor).solid && !(block == Block::Water && neighbor == Block::Water)) {
                         visit(cell, normal, block);
                     }
                 }

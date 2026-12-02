@@ -8,7 +8,7 @@ int main() {
     for (int id = 0; id < static_cast<int>(BlockCatalog.size()); ++id) {
         assert(IsKnownBlock(id));
         const auto& block = DefinitionFor(static_cast<Block>(id));
-        assert(block.solid == (id != 0 && !IsMeadowPlant(block.id)));
+        assert(block.solid == (id != 0 && !IsMeadowPlant(block.id) && block.id != Block::Water));
         assert(block.dropInterval >= 1);
     }
     assert(DefinitionFor(Block::PaleBark).drop == Resource::Wood);

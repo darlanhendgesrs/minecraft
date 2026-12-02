@@ -74,7 +74,8 @@ constexpr int HighlandTerrainRevision = 5;
 constexpr int GroveTerrainRevision = 6;
 constexpr int MeadowPlantsTerrainRevision = 7;
 constexpr int ValleyTerrainRevision = 8;
-constexpr int CurrentTerrainRevision = ValleyTerrainRevision;
+constexpr int WaterwaysTerrainRevision = 9;
+constexpr int CurrentTerrainRevision = WaterwaysTerrainRevision;
 
 inline int SupportedTerrainRevision(int revision) {
     return revision >= LegacyTerrainRevision && revision <= CurrentTerrainRevision
@@ -148,6 +149,20 @@ inline int HighlandSurfaceForRevision(int x, int y, std::uint32_t seed, int revi
     return static_cast<int>(std::min<std::int64_t>(surface, ceiling));
 }
 
+constexpr int RiverStartX = 248;
+constexpr int LakeCenterX = 320;
+constexpr int WaterSurfaceZ = 1;
+
+inline int WaterwayBedCeiling(int x, int y, std::uint32_t seed) {
+    // The lake widens the river channel and deepens near its center.
+    const auto distanceToLake = std::abs(static_cast<std::int64_t>(x) - LakeCenterX);
+    const auto lakeRadius = std::max<std::int64_t>(0, 9 - distanceToLake / 2);
+    const auto distanceToCenter = std::abs(static_cast<std::int64_t>(y) - ValleyCenterY(seed));
+    const auto bank = std::max<std::int64_t>(0, distanceToCenter - 1 - lakeRadius);
+    const int depth = lakeRadius >= 5 && distanceToCenter < lakeRadius - 2 ? 1 : 0;
+    return static_cast<int>(std::min<std::int64_t>(14, bank - depth));
+}
+
 inline bool FrontierIncludes(int x, int y, int revision) {
     if (x >= 24) { return true; }
     // Preserve both original islands and their gap. The other edges open into new terrain.
@@ -201,9 +216,13 @@ void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor v
             const bool regional = revision >= RegionalTerrainRevision;
             const auto region = x < -24 ? FrontierRegion::Ridge : RegionAt(x);
             const bool highlands = revision >= HighlandTerrainRevision && x >= 112;
-            const int top = highlands ? HighlandSurfaceForRevision(x, y, seed, revision)
+            int top = highlands ? HighlandSurfaceForRevision(x, y, seed, revision)
                 : regional ? (x < 24 ? static_cast<int>(variation % 2) : RegionalSurface(x, y, seed))
                            : (x < 28 ? 0 : static_cast<int>(variation % 3));
+            const bool waterways = revision >= WaterwaysTerrainRevision && x >= RiverStartX;
+            if (waterways) {
+                top = std::min(top, WaterwayBedCeiling(x, y, seed));
+            }
             const int bottom = highlands ? -12 : -3;
             for (int z = bottom; z <= top; ++z) {
                 const bool caves = revision >= CaveTerrainRevision;
@@ -230,6 +249,11 @@ void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor v
                     if (plant < 4) {
                         visit(Cell{x, y, z + 1}, plant == 0 ? Block::MeadowFlower : Block::MeadowTuft);
                     }
+                }
+            }
+            if (waterways) {
+                for (int z = top + 1; z <= WaterSurfaceZ; ++z) {
+                    visit(Cell{x, y, z}, Block::Water);
                 }
             }
         }

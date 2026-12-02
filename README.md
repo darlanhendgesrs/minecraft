@@ -131,7 +131,9 @@ F007: pré-geração em segundo plano implementada; Play confirmado, captura do 
 
 **Vales (revisão 8).** A região montanhosa ganha um vale seco que abre gradualmente a partir de X=224, com o centro entre Y=32 e Y=39 conforme a semente. A rota central continua livre e saves anteriores preservam o relevo.
 
-**Play da fase.** Em um mundo novo, siga a leste com a bússola, passe pela caverna e avance até as montanhas. Depois siga para X=256, Y=32–39 para encontrar o fundo do vale. Confira a grama, as flores, as duas espécies de árvores e as mudanças no relevo, procure cristal na camada profunda e observe as nuvens durante o ciclo diurno. A validação visual no Unreal 5.8 está pendente. Os testes C++ cobrem continuidade do relevo, depósitos e compatibilidade da revisão anterior.
+**Rios e lagos (revisão 9).** O vale a leste ganha um rio a partir de X=248 e um lago conectado em X=320. A água tem uma malha própria sem colisão e permite construir no local. Fluidez e natação seguem pendentes. Saves anteriores preservam o vale seco.
+
+**Play da fase.** Em um mundo novo, siga a leste com a bússola, passe pela caverna e avance até as montanhas. Depois siga para X=256, Y=32–39 para encontrar o rio no fundo do vale e continue até X=320 para ver o lago. Confira a grama, as flores, as duas espécies de árvores e as mudanças no relevo, procure cristal na camada profunda e observe as nuvens durante o ciclo diurno. A validação visual no Unreal 5.8 está pendente. Os testes C++ cobrem continuidade do relevo, depósitos e compatibilidade da revisão anterior.
 
 ### Mapa de exploração
 

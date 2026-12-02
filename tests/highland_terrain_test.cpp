@@ -114,4 +114,23 @@ int main() {
         }, MeadowPlantsTerrainRevision);
         assert(valley.Get({256, center, 4}) != Block::Air);
     }
+
+    const int center = ValleyCenterY(seed);
+    VoxelWorld waterways;
+    for (int x = 240; x <= 336; x += VoxelWorld::ChunkSize) {
+        VisitFrontierColumn(x, 32, seed, [&](Cell cell, Block block) {
+            waterways.Set(cell, block);
+        }, WaterwaysTerrainRevision);
+    }
+    assert(waterways.Get({247, center, WaterSurfaceZ}) != Block::Water);
+    for (int x = RiverStartX; x <= 336; ++x) {
+        assert(waterways.Get({x, center, WaterSurfaceZ}) == Block::Water);
+        assert(waterways.Get({x, center, WaterSurfaceZ + 1}) == Block::Air);
+    }
+    assert(waterways.Get({256, center + 4, WaterSurfaceZ}) != Block::Water);
+    assert(waterways.Get({LakeCenterX, center + 4, WaterSurfaceZ}) == Block::Water);
+    assert(waterways.Get({LakeCenterX, center, 0}) == Block::Water);
+    VisitFrontierColumn(256, 32, seed, [](Cell, Block block) {
+        assert(block != Block::Water);
+    }, ValleyTerrainRevision);
 }
