@@ -6,6 +6,7 @@
 #include "Engine/DirectionalLight.h"
 #include "Engine/PointLight.h"
 #include "Engine/World.h"
+#include "Engine/Engine.h"
 #include "GameFramework/PlayerController.h"
 #include "Components/CapsuleComponent.h"
 #include "InputCoreTypes.h"
@@ -193,6 +194,15 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     auto* Player = GetWorld()->GetFirstPlayerController();
     auto* Character = Player ? Cast<AIslandCharacter>(Player->GetPawn()) : nullptr;
     if (!Character) { return; }
+
+    if (Player->WasInputKeyJustPressed(EKeys::One)) { SelectedBlock = Block::Shale; }
+    if (Player->WasInputKeyJustPressed(EKeys::Two)) { SelectedBlock = Block::Crystal; }
+    if (GEngine)
+    {
+        GEngine->AddOnScreenDebugMessage(1, .2f, FColor::Cyan,
+            FString::Printf(TEXT("1 Rocha: %d | 2 Cristal: %d | Selecionado: %s"),
+                ShaleCount, CrystalCount, SelectedBlock == Block::Shale ? TEXT("Rocha") : TEXT("Cristal")));
+    }
     const bool bRemove = Player->WasInputKeyJustPressed(EKeys::LeftMouseButton);
     const bool bPlace = Player->WasInputKeyJustPressed(EKeys::RightMouseButton);
     if (!bRemove && !bPlace) { return; }
@@ -210,15 +220,22 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     const Cell Position = CellAt(Hit.ImpactPoint + Hit.ImpactNormal * (bRemove ? -1.f : 1.f));
     if (bRemove)
     {
-        if (Voxels.Set(Position, Block::Air)) { RefreshCell(Position); }
+        const Block Removed = Voxels.Get(Position);
+        if (Voxels.Set(Position, Block::Air))
+        {
+            ++(Removed == Block::Crystal ? CrystalCount : ShaleCount);
+            RefreshCell(Position);
+        }
         return;
     }
 
     const FVector Min = ToVector(Position) * CellSize;
     const FBox NewBlock(Min, Min + FVector(CellSize));
-    if (Voxels.Get(Position) == Block::Air && !NewBlock.Intersect(Character->GetCapsuleComponent()->Bounds.GetBox()))
+    int32& Supply = SelectedBlock == Block::Crystal ? CrystalCount : ShaleCount;
+    if (Supply > 0 && Voxels.Get(Position) == Block::Air && !NewBlock.Intersect(Character->GetCapsuleComponent()->Bounds.GetBox()))
     {
-        Voxels.Set(Position, Block::Shale);
+        Voxels.Set(Position, SelectedBlock);
+        --Supply;
         RefreshCell(Position);
     }
 }
