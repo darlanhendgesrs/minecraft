@@ -18,8 +18,15 @@ public:
     void StartPlay() override;
     void Tick(float DeltaSeconds) override;
 
+    bool IsExplorationMapOpen() const { return bMapOpen; }
+    const TSet<FIntPoint>& GetExploredColumns() const { return ExploredColumns; }
+    FIntPoint GetPlayerMapColumn() const { return PlayerMapColumn; }
+
 private:
     estratos::VoxelWorld Voxels;
+    UPROPERTY() TSet<FIntPoint> ExploredColumns;
+    FIntPoint PlayerMapColumn = FIntPoint(0, 0);
+    bool bMapOpen = false;
     UPROPERTY() TMap<FIntVector, TObjectPtr<AActor>> ChunkActors;
     TSet<FIntVector> ChunksWithoutFaces;
     TArray<FIntVector> PendingChunks;

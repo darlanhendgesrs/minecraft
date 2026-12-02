@@ -123,6 +123,10 @@ F007: pré-geração em segundo plano implementada; Play confirmado, captura do 
 - R13 · Caverna e minério: implementado, Play pendente. Em um mundo novo, siga a leste até o platô e procure a descida ao lado da faixa central (entrada X=89, Y=3–5). A galeria tem minério azul nas paredes; quebrá-lo adiciona cristal ao inventário.
 - A caverna pertence à revisão 3 do terreno. Saves das revisões 1 e 2 mantêm a geometria anterior.
 
+### Mapa de exploração
+
+F371 · Mapa em M, Play pendente. O mapa mostra em verde os chunks sobre os quais o jogador já esteve no chão. O marcador amarelo mostra o chunk atual e leste fica à direita. O mapa se ajusta à extensão explorada. Pressione K para salvar as descobertas; saves anteriores começam sem histórico. O mapa é uma visão de exploração por região e não mostra o relevo em detalhe.
+
 ### Fluxo de implementação
 
 1. Escolher o próximo item e registrar dependências e critério de aceite.

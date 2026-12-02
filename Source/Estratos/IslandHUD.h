@@ -11,4 +11,7 @@ class AIslandHUD : public AHUD
 
 public:
     void DrawHUD() override;
+
+private:
+    void DrawExplorationMap(const class AIslandGameMode& Game);
 };

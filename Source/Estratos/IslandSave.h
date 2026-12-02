@@ -21,4 +21,5 @@ public:
     UPROPERTY() bool bSignalRestored = false;
     UPROPERTY() int32 Selected = 1;
     UPROPERTY() TMap<FIntVector, int32> Edits;
+    UPROPERTY() TSet<FIntPoint> ExploredColumns;
 };

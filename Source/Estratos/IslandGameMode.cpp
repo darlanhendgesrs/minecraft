@@ -18,6 +18,7 @@
 #include "Engine/World.h"
 #include "Engine/Engine.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "InputCoreTypes.h"
 #include "Misc/CommandLine.h"
@@ -245,6 +246,7 @@ void AIslandGameMode::LoadProgress()
         CrystalCount = FMath::Max(0, Save->Crystal);
         SelectedBlock = Save->Selected == static_cast<int32>(Block::Crystal) ? Block::Crystal : Block::Shale;
         Edits = Save->Edits;
+        ExploredColumns = Save->ExploredColumns;
         bHasRepeater = Save->bHasRepeater;
         bSignalRestored = Save->bSignalRestored;
     }
@@ -271,6 +273,7 @@ void AIslandGameMode::SaveProgress(const FVector& Position) const
     Save->Crystal = CrystalCount;
     Save->Selected = static_cast<int32>(SelectedBlock);
     Save->Edits = Edits;
+    Save->ExploredColumns = ExploredColumns;
     Save->bHasRepeater = bHasRepeater;
     Save->bSignalRestored = bSignalRestored;
     const bool bSaved = UGameplayStatics::SaveGameToSlot(Save, SaveSlot, 0);
@@ -556,6 +559,10 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     if (!Character) { return; }
     const FIntVector PlayerChunk = ChunkOrigin(CellAt(Character->GetActorLocation()));
     if (PlayerChunk != ViewOrigin) { UpdateVisibleChunks(PlayerChunk); }
+    PlayerMapColumn = FIntPoint(PlayerChunk.X, PlayerChunk.Y);
+    // Flying or falling through an empty column does not reveal unexplored land.
+    if (Character->GetCharacterMovement()->IsMovingOnGround()) { ExploredColumns.Add(PlayerMapColumn); }
+    if (Player->WasInputKeyJustPressed(EKeys::M)) { bMapOpen = !bMapOpen; }
     UpdateFrontierPrefetch();
     LoadNextPendingChunk();
 
@@ -589,6 +596,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         GEngine->AddOnScreenDebugMessage(2, .2f, bSignalRestored ? FColor::Green : FColor::White, Goal);
     }
     if (Player->WasInputKeyJustPressed(EKeys::K)) { SaveProgress(Character->GetActorLocation()); }
+    if (bMapOpen) { return; }
     const bool bRemove = Player->WasInputKeyJustPressed(EKeys::LeftMouseButton);
     const bool bPlace = Player->WasInputKeyJustPressed(EKeys::RightMouseButton);
     if (!bRemove && !bPlace) { return; }
