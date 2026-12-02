@@ -10,6 +10,8 @@
 #include "Engine/DirectionalLight.h"
 #include "Engine/PointLight.h"
 #include "Components/SkyAtmosphereComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Engine/SkyLight.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Components/StaticMeshComponent.h"
@@ -168,12 +170,19 @@ void AIslandGameMode::StartPlay()
     UpdateVisibleChunks(ChunkOrigin(CellAt(ResumePosition)));
 
     World.SpawnActor<ASkyAtmosphere>(FVector(0, 0, -10000), FRotator::ZeroRotator);
-    auto* Sun = World.SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-24, 155, 0));
+    auto* Sun = World.SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-38, 155, 0));
     auto* SunComponent = CastChecked<UDirectionalLightComponent>(Sun->GetLightComponent());
     SunComponent->SetMobility(EComponentMobility::Movable);
     SunComponent->SetAtmosphereSunLight(true);
     SunComponent->SetLightColor(FColor(255, 242, 211));
-    SunComponent->SetIntensity(6.f);
+    SunComponent->SetIntensity(4.f);
+
+    auto* Sky = World.SpawnActor<ASkyLight>(FVector(0, 0, 500), FRotator::ZeroRotator);
+    auto* Ambient = Sky->GetLightComponent();
+    Ambient->SetMobility(EComponentMobility::Movable);
+    Ambient->SetIntensity(1.25f);
+    Ambient->SetLowerHemisphereColor(FLinearColor(.16f, .20f, .24f));
+    Ambient->SetRealTimeCaptureEnabled(true);
     auto* Fill = World.SpawnActor<APointLight>(FVector(-1000, -900, 850), FRotator::ZeroRotator);
     auto* FillComponent = CastChecked<UPointLightComponent>(Fill->GetLightComponent());
     FillComponent->SetMobility(EComponentMobility::Movable);
