@@ -180,14 +180,22 @@ inline int RavineDepth(int x, int y, std::uint32_t seed) {
     return std::max(0, std::min(wallDepth, lengthTaper));
 }
 
+constexpr int SwampStartX = 576;
+
 enum class OuterBiome { None, Field, Desert, Savanna, Swamp };
 
 inline OuterBiome OuterBiomeAt(int x, int revision) {
     if (revision < OuterBiomesTerrainRevision || x < 384) { return OuterBiome::None; }
     if (x < 448) { return OuterBiome::Field; }
     if (x < 512) { return OuterBiome::Desert; }
-    if (x < 576) { return OuterBiome::Savanna; }
+    if (x < SwampStartX) { return OuterBiome::Savanna; }
     return OuterBiome::Swamp;
+}
+
+inline double SwampFogWeight(double blockX, int revision) {
+    if (revision < OuterBiomesTerrainRevision) { return 0.0; }
+    const double depth = std::clamp((blockX - SwampStartX) / 12.0, 0.0, 1.0);
+    return depth * depth * (3.0 - 2.0 * depth);
 }
 
 inline int OuterBiomeSurface(int x, int y, std::uint32_t seed, OuterBiome biome, int surface) {
@@ -202,7 +210,7 @@ inline int OuterBiomeSurface(int x, int y, std::uint32_t seed, OuterBiome biome,
         case OuterBiome::Savanna:
             return HighlandPlainSurface + std::min(x - 512, 575 - x) / 12;
         case OuterBiome::Swamp: {
-            const int phase = (x - 576) % 32;
+            const int phase = (x - SwampStartX) % 32;
             const int basin = std::min(phase, 31 - phase);
             const int center = -12 + static_cast<int>(SampleTerrain(0, 3, seed) % 7);
             const auto distance = std::abs(static_cast<std::int64_t>(y) - center);

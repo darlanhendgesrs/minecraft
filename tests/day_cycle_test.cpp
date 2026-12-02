@@ -14,6 +14,10 @@ int main() {
     assert(AdvanceDayPhase(.125, DayDurationSeconds) == .125);
     assert(NormalizeDayPhase(-.25) == .75);
     assert(NormalizeDayPhase(std::numeric_limits<double>::quiet_NaN()) == InitialDayPhase);
+    assert(EvaluateDayLighting(.25).twilight > .7);
+    assert(EvaluateDayLighting(.75).twilight > .7);
+    assert(EvaluateDayLighting(.5).twilight == 0);
+    assert(EvaluateDayLighting(0).twilight == 0);
     assert(AdvanceLunarNight(4, .75, 0) == 4);
     assert(AdvanceLunarNight(7, .99, 5) == 0);
     assert(AdvanceLunarNight(4, .5, DayDurationSeconds * 3) == 7);

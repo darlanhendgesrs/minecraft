@@ -44,8 +44,8 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | F083 | Lua · implementado, Play pendente |
 | F084 | Fases lunares · implementado, Play pendente |
 | F085 | Estrelas · implementado, Play pendente |
-| F088 | Alvorada e crepúsculo |
-| F089 | Neblina |
+| F088 | Alvorada e crepúsculo · luz solar quente, Play pendente |
+| F089 | Neblina · transição no pântano, Play pendente |
 
 ## Lote 09 · Living World — clima e fluidos
 

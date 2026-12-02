@@ -9,6 +9,8 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/DirectionalLight.h"
+#include "Engine/ExponentialHeightFog.h"
+#include "Components/ExponentialHeightFogComponent.h"
 #include "Engine/PointLight.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
@@ -304,6 +306,19 @@ void AIslandGameMode::StartPlay()
     LocalFill->SetIntensity(14000.f);
     LocalFill->SetCastShadows(false);
     UpdateDayLighting();
+
+    if (TerrainRevision >= estratos::OuterBiomesTerrainRevision && !bAuditFrontier)
+    {
+        if (auto* Fog = World.SpawnActor<AExponentialHeightFog>(FVector(0, 0, 350), FRotator::ZeroRotator))
+        {
+            SwampFog = Fog->GetComponent();
+            SwampFog->SetFogDensity(0.f);
+            SwampFog->SetFogHeightFalloff(.35f);
+            SwampFog->SetStartDistance(700.f);
+            SwampFog->SetFogInscatteringColor(FLinearColor(.28f, .34f, .31f));
+            UpdateSwampFog(ResumePosition.X);
+        }
+    }
 
     if (TerrainRevision >= estratos::HighlandTerrainRevision && !bAuditFrontier) { SpawnClouds(); }
 
@@ -743,9 +758,24 @@ void AIslandGameMode::UpdateDayLighting()
     if (!SunActor || !SkyFill || !LocalFill) { return; }
     const auto Light = estratos::EvaluateDayLighting(DayPhase);
     SunActor->SetActorRotation(FRotator(Light.sunPitch, 155, 0));
+    const float Warmth = static_cast<float>(Light.twilight);
+    SunActor->GetLightComponent()->SetLightColor(FLinearColor(1.f, .91f - .28f * Warmth, .77f - .41f * Warmth));
     SunActor->GetLightComponent()->SetIntensity(static_cast<float>(4.0 * Light.daylight));
     SkyFill->SetIntensity(static_cast<float>(0.12 + 1.13 * Light.daylight));
     LocalFill->SetIntensity(static_cast<float>(1000.0 + 13000.0 * Light.daylight));
+}
+
+void AIslandGameMode::UpdateSwampFog(double PlayerX)
+{
+    if (!SwampFog) { return; }
+    const double Weight = estratos::SwampFogWeight(PlayerX / CellSize, TerrainRevision);
+    const auto Light = estratos::EvaluateDayLighting(DayPhase);
+    const float Density = static_cast<float>(Weight * (.055 - .025 * Light.daylight));
+    if (FMath::Abs(Density - AppliedFogDensity) >= .001f || (Density == 0.f && AppliedFogDensity > 0.f))
+    {
+        SwampFog->SetFogDensity(Density);
+        AppliedFogDensity = Density;
+    }
 }
 
 void AIslandGameMode::FinishFrontierAudit(bool bPassed, const TCHAR* Reason)
@@ -973,6 +1003,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         return;
     }
     UpdateClouds(Character->GetActorLocation());
+    UpdateSwampFog(Character->GetActorLocation().X);
     const FIntVector PlayerChunk = ChunkOrigin(CellAt(Character->GetActorLocation()));
     if (PlayerChunk != ViewOrigin)
     {

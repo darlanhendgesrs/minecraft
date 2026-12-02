@@ -63,6 +63,9 @@ private:
     UPROPERTY() TObjectPtr<class USkyLightComponent> SkyFill;
     UPROPERTY() TObjectPtr<class UPointLightComponent> LocalFill;
     void UpdateDayLighting();
+    void UpdateSwampFog(double PlayerX);
+    UPROPERTY() TObjectPtr<class UExponentialHeightFogComponent> SwampFog;
+    float AppliedFogDensity = 0.f;
     UPROPERTY() TArray<TObjectPtr<class AStaticMeshActor>> Clouds;
     void SpawnClouds();
     void UpdateClouds(const FVector& Position);

@@ -19,13 +19,16 @@ inline double AdvanceDayPhase(double phase, double elapsedSeconds) {
 struct DayLighting {
     double sunPitch;
     double daylight;
+    double twilight;
 };
 
 inline DayLighting EvaluateDayLighting(double phase) {
     const double pitch = (0.25 - NormalizeDayPhase(phase)) * 360.0;
     constexpr double RadiansPerDegree = 0.017453292519943295;
     const double elevation = -std::sin(pitch * RadiansPerDegree);
-    return {pitch, std::clamp(elevation * 3.0, 0.0, 1.0)};
+    const double horizon = std::clamp(1.0 - std::abs(elevation - .07) / .23, 0.0, 1.0);
+    const double twilight = horizon * horizon * (3.0 - 2.0 * horizon);
+    return {pitch, std::clamp(elevation * 3.0, 0.0, 1.0), twilight};
 }
 
 constexpr int LunarCycleNights = 8;

@@ -199,4 +199,8 @@ int main() {
         }
         assert(count > 0);
     }
+    assert(SwampFogWeight(575.9, OuterBiomesTerrainRevision) == 0.0);
+    assert(SwampFogWeight(582.0, OuterBiomesTerrainRevision) == 0.5);
+    assert(SwampFogWeight(588.0, OuterBiomesTerrainRevision) == 1.0);
+    assert(SwampFogWeight(600.0, CoastTerrainRevision) == 0.0);
 }
