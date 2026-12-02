@@ -100,6 +100,12 @@ O primeiro passo é repetir o percurso que engasgou, com a mesma semente, config
 - A travessia prepara os chunks próximos imediatamente e monta no máximo um chunk distante por frame. A faixa de retenção é maior que a de carregamento para evitar refazer o trabalho ao voltar pela mesma borda. Ao descarregar, somente a malha e a colisão saem de cena; os voxels editados continuam no mundo.
 - No Unreal Insights, grave uma captura de CPU e compare o mesmo percurso. Procure os eventos `Estratos_UpdateVisibleChunks`, `Estratos_BuildChunkQuads` e `Estratos_ApplyChunkMeshAndCollision`. A redução de triângulos é confirmada pelo teste C++; o tempo de frame e a colisão ainda precisam de validação no Play.
 
+### Geração ao explorar
+
+A V1 gera duas ilhas ao iniciar. Ao caminhar, a renderização carrega e descarrega malhas e colisões de voxels já existentes. Nenhum terreno novo é gerado pela travessia.
+
+Ainda na fase 01, o próximo lote deve integrar F001–F003 e F007 à fila de chunks: gerar regiões novas quando o jogador se aproxima da fronteira, usando semente e coordenadas, antes de montar as malhas. A geração deve ser independente da ordem de visita. Os dados gerados são a base sobre a qual o jogo reaplica as edições salvas, inclusive remoções. O aceite é cruzar a região inicial, encontrar terreno novo e revisitar a mesma coordenada com a mesma semente e as edições preservadas.
+
 ### Fluxo de implementação
 
 1. Escolher o próximo item e registrar dependências e critério de aceite.
