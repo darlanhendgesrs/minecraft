@@ -8,7 +8,7 @@ namespace estratos {
 
 enum class Block : std::uint8_t {
     Air = 0, Shale = 1, Crystal = 2, Bark = 3, Leaves = 4,
-    Grass = 5, Slate = 6, CrystalOre = 7, PaleBark = 8, NeedleLeaves = 9, MeadowTuft = 10, MeadowFlower = 11, Water = 12, Sand = 13, DryGrass = 14, Peat = 15
+    Grass = 5, Slate = 6, CrystalOre = 7, PaleBark = 8, NeedleLeaves = 9, MeadowTuft = 10, MeadowFlower = 11, Water = 12, Sand = 13, DryGrass = 14, Peat = 15, DesertPlant = 16, SwampFungus = 17
 };
 
 enum class Tool : int { Hand, Axe, Pickaxe };
@@ -25,7 +25,7 @@ struct BlockDefinition {
     std::array<float, 3> color;
 };
 
-inline constexpr std::array<BlockDefinition, 16> BlockCatalog{{
+inline constexpr std::array<BlockDefinition, 18> BlockCatalog{{
     {Block::Air,        false, Resource::None,    1, 0.0,  Tool::Hand,    0.0,  {0, 0, 0}},
     {Block::Shale,      true,  Resource::Rock,    1, 1.1,  Tool::Pickaxe, .35,  {.28f, .52f, .34f}},
     {Block::Crystal,    true,  Resource::Crystal, 1, 1.65, Tool::Pickaxe, .55,  {.16f, .75f, .95f}},
@@ -41,11 +41,20 @@ inline constexpr std::array<BlockDefinition, 16> BlockCatalog{{
     {Block::Water,      false, Resource::None, 1, 0.0, Tool::Hand, 0.0, {.045f, .32f, .67f}},
     {Block::Sand,       true,  Resource::Rock, 1, .40, Tool::Hand, .40, {.83f, .65f, .37f}},
     {Block::DryGrass,   true,  Resource::Rock, 1, .45, Tool::Hand, .45, {.64f, .53f, .23f}},
-    {Block::Peat,       true,  Resource::Rock, 1, .45, Tool::Hand, .45, {.21f, .29f, .16f}}
+    {Block::Peat,       true,  Resource::Rock, 1, .45, Tool::Hand, .45, {.21f, .29f, .16f}},
+    {Block::DesertPlant,false, Resource::None, 1, 0.0, Tool::Hand, 0.0, {.17f, .43f, .25f}},
+    {Block::SwampFungus,false, Resource::None, 1, 0.0, Tool::Hand, 0.0, {.88f, .35f, .19f}}
 }};
 
 constexpr bool IsMeadowPlant(Block block) {
     return block == Block::MeadowTuft || block == Block::MeadowFlower;
+}
+
+constexpr Block PlantSubstrate(Block block) {
+    if (IsMeadowPlant(block)) { return Block::Grass; }
+    if (block == Block::DesertPlant) { return Block::Sand; }
+    if (block == Block::SwampFungus) { return Block::Peat; }
+    return Block::Air;
 }
 
 constexpr bool IsKnownBlock(int id) {

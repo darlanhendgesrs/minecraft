@@ -37,8 +37,8 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | ID | Entrega |
 | --- | --- |
 | F073 | Variações de árvore |
-| F076 | Fungos |
-| F077 | Plantas de deserto |
+| F076 | Fungos · cogumelos decorativos, Play pendente |
+| F077 | Plantas de deserto · cactos decorativos, Play pendente |
 | F078 | Trepadeiras |
 | F080 | Queda de folhas |
 | F083 | Lua |

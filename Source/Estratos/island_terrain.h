@@ -77,7 +77,8 @@ constexpr int ValleyTerrainRevision = 8;
 constexpr int WaterwaysTerrainRevision = 9;
 constexpr int CoastTerrainRevision = 10;
 constexpr int OuterBiomesTerrainRevision = 11;
-constexpr int CurrentTerrainRevision = OuterBiomesTerrainRevision;
+constexpr int WildPlantsTerrainRevision = 12;
+constexpr int CurrentTerrainRevision = WildPlantsTerrainRevision;
 
 inline int SupportedTerrainRevision(int revision) {
     return revision >= LegacyTerrainRevision && revision <= CurrentTerrainRevision
@@ -322,6 +323,14 @@ void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor v
                     if (plant < 4) {
                         visit(Cell{x, y, z + 1}, plant == 0 ? Block::MeadowFlower : Block::MeadowTuft);
                     }
+                }
+            }
+            if (revision >= WildPlantsTerrainRevision && top >= WaterSurfaceZ) {
+                const auto patch = SampleTerrain(x, y, seed ^ 0x84a691c5u);
+                if (biome == OuterBiome::Desert && patch % 23 == 0) {
+                    visit(Cell{x, y, top + 1}, Block::DesertPlant);
+                } else if (biome == OuterBiome::Swamp && patch % 13 == 0) {
+                    visit(Cell{x, y, top + 1}, Block::SwampFungus);
                 }
             }
             if (waterways || coast) {

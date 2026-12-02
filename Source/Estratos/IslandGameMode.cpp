@@ -132,16 +132,23 @@ TArray<estratos::VoxelQuad> BuildChunkQuads(const estratos::VoxelWorld& Voxels, 
         Quads.Add(Quad);
     });
     constexpr int Size = estratos::VoxelWorld::ChunkSize;
-    constexpr int PlantZ = estratos::HighlandPlainSurface + 1;
-    if (Origin.x < 112 || Origin.x >= 144 || PlantZ < Origin.z || PlantZ >= Origin.z + Size) { return Quads; }
+    const bool bMeadow = Origin.x >= 112 && Origin.x < 144;
+    const bool bWildPlants = (Origin.x >= 448 && Origin.x < 512) || Origin.x >= 576;
+    if (Origin.z != 0 || (!bMeadow && !bWildPlants)) { return Quads; }
+    const int FirstZ = bMeadow ? estratos::HighlandPlainSurface + 1 : estratos::WaterSurfaceZ + 1;
+    const int LastZ = bMeadow ? FirstZ : estratos::HighlandPlainSurface + 7;
     for (int Y = Origin.y; Y < Origin.y + Size; ++Y)
     {
         for (int X = Origin.x; X < Origin.x + Size; ++X)
         {
-            const auto Plant = Voxels.Get({X, Y, PlantZ});
-            if (estratos::IsMeadowPlant(Plant) && Voxels.Get({X, Y, PlantZ - 1}) == Block::Grass)
+            for (int Z = FirstZ; Z <= LastZ; ++Z)
             {
-                Quads.Add(estratos::VoxelQuad{{X, Y, PlantZ}, {}, {}, {}, Plant});
+                const auto Plant = Voxels.Get({X, Y, Z});
+                const auto Substrate = estratos::PlantSubstrate(Plant);
+                if (Substrate != Block::Air && Voxels.Get({X, Y, Z - 1}) == Substrate)
+                {
+                    Quads.Add(estratos::VoxelQuad{{X, Y, Z}, {}, {}, {}, Plant});
+                }
             }
         }
     }
@@ -159,6 +166,16 @@ AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>
         {
             Sections[static_cast<int32>(Block::MeadowTuft) - 1].AddPlant(Quad.cell, Origin, 0, 24, 2);
             Sections[Section].AddPlant(Quad.cell, Origin, 19, 34, 9);
+        }
+        else if (Quad.material == Block::DesertPlant)
+        {
+            Sections[Section].AddPlant(Quad.cell, Origin, 0, 62, 10);
+            Sections[Section].AddPlant(Quad.cell, Origin, 17, 38, 19);
+        }
+        else if (Quad.material == Block::SwampFungus)
+        {
+            Sections[Section].AddPlant(Quad.cell, Origin, 0, 12, 3);
+            Sections[Section].AddPlant(Quad.cell, Origin, 11, 19, 12);
         }
         else if (Quad.material == Block::MeadowTuft)
         {

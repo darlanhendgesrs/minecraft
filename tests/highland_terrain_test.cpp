@@ -181,4 +181,22 @@ int main() {
         };
         assert(std::abs(surface(x, 0) - surface(x + 1, 0)) <= 1);
     }
+
+    for (const int originX : {448, 576}) {
+        const auto plants = generate(originX, 0, WildPlantsTerrainRevision);
+        const auto previous = generate(originX, 0, OuterBiomesTerrainRevision);
+        const auto expected = originX == 448 ? Block::DesertPlant : Block::SwampFungus;
+        int count = 0;
+        for (int x = originX; x < originX + 16; ++x) {
+            for (int y = 0; y < 16; ++y) {
+                for (int z = WaterSurfaceZ + 1; z <= HighlandPlainSurface + 7; ++z) {
+                    if (plants.Get({x, y, z}) != expected) { continue; }
+                    ++count;
+                    assert(plants.Get({x, y, z - 1}) == PlantSubstrate(expected));
+                    assert(previous.Get({x, y, z}) == Block::Air);
+                }
+            }
+        }
+        assert(count > 0);
+    }
 }
