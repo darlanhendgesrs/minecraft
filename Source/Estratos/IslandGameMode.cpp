@@ -563,6 +563,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     // Flying or falling through an empty column does not reveal unexplored land.
     if (Character->GetCharacterMovement()->IsMovingOnGround()) { ExploredColumns.Add(PlayerMapColumn); }
     if (Player->WasInputKeyJustPressed(EKeys::M)) { bMapOpen = !bMapOpen; }
+    if (HasCaveWaypoint() && Player->WasInputKeyJustPressed(EKeys::N)) { bCaveWaypoint = !bCaveWaypoint; }
     UpdateFrontierPrefetch();
     LoadNextPendingChunk();
 

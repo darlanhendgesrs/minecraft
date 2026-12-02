@@ -127,6 +127,8 @@ F007: pré-geração em segundo plano implementada; Play confirmado, captura do 
 
 F371 · Mapa em M, Play pendente. O mapa mostra em verde os chunks sobre os quais o jogador já esteve no chão. O marcador amarelo mostra o chunk atual e leste fica à direita. O mapa se ajusta à extensão explorada. Pressione K para salvar as descobertas; saves anteriores começam sem histórico. O mapa é uma visão de exploração por região e não mostra o relevo em detalhe.
 
+F372 · Orientação, Play pendente. O HUD mostra o rumo (incluindo leste e nordeste), posição em blocos e instrução para virar em direção ao destino. N alterna entre o posto e a caverna quando ela existe na revisão do mundo. No mapa, norte fica para cima e leste para a direita.
+
 ### Fluxo de implementação
 
 1. Escolher o próximo item e registrar dependências e critério de aceite.

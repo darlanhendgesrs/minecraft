@@ -21,12 +21,15 @@ public:
     bool IsExplorationMapOpen() const { return bMapOpen; }
     const TSet<FIntPoint>& GetExploredColumns() const { return ExploredColumns; }
     FIntPoint GetPlayerMapColumn() const { return PlayerMapColumn; }
+    bool HasCaveWaypoint() const { return TerrainRevision >= 3; }
+    bool IsCaveWaypointSelected() const { return bCaveWaypoint; }
 
 private:
     estratos::VoxelWorld Voxels;
     UPROPERTY() TSet<FIntPoint> ExploredColumns;
     FIntPoint PlayerMapColumn = FIntPoint(0, 0);
     bool bMapOpen = false;
+    bool bCaveWaypoint = false;
     UPROPERTY() TMap<FIntVector, TObjectPtr<AActor>> ChunkActors;
     TSet<FIntVector> ChunksWithoutFaces;
     TArray<FIntVector> PendingChunks;
