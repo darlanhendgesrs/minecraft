@@ -119,7 +119,8 @@ F007: pré-geração em segundo plano implementada; Play confirmado, captura do 
 - Regressão da expansão: Play confirmou terreno novo e caminhável a leste do posto.
 - R10 · Regiões na expansão: implementado, Play pendente. Um mundo novo tem campo verde a partir de X=24, crista rochosa a partir de X=48 e platô com mais cristais a partir de X=80. A faixa central sobe em degraus de um bloco. Os testes cobrem as três regiões e a geração fora de ordem.
 - Saves existentes mantêm a revisão original do terreno. Para ver as três regiões, inicie sem o slot local `EstratosV1`. Se quiser preservar seu mundo atual, mova o save para uma pasta de backup antes desse teste.
-- Próximo item: ciclo de dia e noite, com horário persistido.
+- R14 · Dia e noite: implementado, Play pendente. Um dia dura quatro minutos. O sol cruza o céu e a iluminação muda com o horário. K salva a fase do dia junto com o mundo; saves antigos começam de manhã.
+- Próximo item: cavernas e minério, mantendo a compatibilidade das revisões anteriores.
 
 ### Fluxo de implementação
 

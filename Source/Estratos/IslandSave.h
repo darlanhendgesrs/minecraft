@@ -12,6 +12,7 @@ class UIslandSave : public USaveGame
 public:
     UPROPERTY() int32 Version = 1;
     UPROPERTY() int32 TerrainRevision = 1;
+    UPROPERTY() double DayPhase = 0.35;
     UPROPERTY() int32 Seed = 1729;
     UPROPERTY() FVector Position = FVector(50, 50, 320);
     UPROPERTY() int32 Shale = 8;

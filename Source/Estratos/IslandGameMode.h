@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Async/Future.h"
+#include "day_cycle.h"
 #include "GameFramework/GameModeBase.h"
 #include "voxel_faces.h"
 #include "IslandGameMode.generated.h"
@@ -29,6 +30,12 @@ private:
     bool NeedsChunk(FIntVector Origin) const;
     void RebuildChunk(FIntVector Origin);
     FIntVector ViewOrigin = FIntVector::ZeroValue;
+    double DayPhase = estratos::InitialDayPhase;
+    float LightingUpdateElapsed = 0.f;
+    UPROPERTY() TObjectPtr<class ADirectionalLight> SunActor;
+    UPROPERTY() TObjectPtr<class USkyLightComponent> SkyFill;
+    UPROPERTY() TObjectPtr<class UPointLightComponent> LocalFill;
+    void UpdateDayLighting();
     int32 TerrainRevision = 2;
     int32 Seed = 1729;
     FVector ResumePosition = FVector(50, 50, 320);

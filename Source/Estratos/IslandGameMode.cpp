@@ -171,25 +171,26 @@ void AIslandGameMode::StartPlay()
     UpdateVisibleChunks(ChunkOrigin(CellAt(ResumePosition)));
 
     World.SpawnActor<ASkyAtmosphere>(FVector(0, 0, -10000), FRotator::ZeroRotator);
-    auto* Sun = World.SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-38, 155, 0));
-    auto* SunComponent = CastChecked<UDirectionalLightComponent>(Sun->GetLightComponent());
+    SunActor = World.SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-38, 155, 0));
+    auto* SunComponent = CastChecked<UDirectionalLightComponent>(SunActor->GetLightComponent());
     SunComponent->SetMobility(EComponentMobility::Movable);
     SunComponent->SetAtmosphereSunLight(true);
     SunComponent->SetLightColor(FColor(255, 242, 211));
     SunComponent->SetIntensity(4.f);
 
     auto* Sky = World.SpawnActor<ASkyLight>(FVector(0, 0, 500), FRotator::ZeroRotator);
-    auto* Ambient = Sky->GetLightComponent();
-    Ambient->SetMobility(EComponentMobility::Movable);
-    Ambient->SetIntensity(1.25f);
-    Ambient->SetLowerHemisphereColor(FLinearColor(.16f, .20f, .24f));
-    Ambient->SetRealTimeCaptureEnabled(true);
+    SkyFill = Sky->GetLightComponent();
+    SkyFill->SetMobility(EComponentMobility::Movable);
+    SkyFill->SetIntensity(1.25f);
+    SkyFill->SetLowerHemisphereColor(FLinearColor(.16f, .20f, .24f));
+    SkyFill->SetRealTimeCaptureEnabled(true);
     auto* Fill = World.SpawnActor<APointLight>(FVector(-1000, -900, 850), FRotator::ZeroRotator);
-    auto* FillComponent = CastChecked<UPointLightComponent>(Fill->GetLightComponent());
-    FillComponent->SetMobility(EComponentMobility::Movable);
-    FillComponent->SetAttenuationRadius(4000.f);
-    FillComponent->SetIntensity(14000.f);
-    FillComponent->SetCastShadows(false);
+    LocalFill = CastChecked<UPointLightComponent>(Fill->GetLightComponent());
+    LocalFill->SetMobility(EComponentMobility::Movable);
+    LocalFill->SetAttenuationRadius(4000.f);
+    LocalFill->SetIntensity(14000.f);
+    LocalFill->SetCastShadows(false);
+    UpdateDayLighting();
 
     auto* Station = World.SpawnActor<AStaticMeshActor>(BeaconPosition, FRotator::ZeroRotator);
     auto* Tower = Station->GetStaticMeshComponent();
@@ -226,6 +227,7 @@ void AIslandGameMode::LoadProgress()
     if (Save && Save->Version == 1)
     {
         Seed = Save->Seed;
+        DayPhase = estratos::NormalizeDayPhase(Save->DayPhase);
         TerrainRevision = Save->TerrainRevision == estratos::CurrentTerrainRevision
             ? estratos::CurrentTerrainRevision : estratos::LegacyTerrainRevision;
         ResumePosition = Save->Position;
@@ -252,6 +254,7 @@ void AIslandGameMode::SaveProgress(const FVector& Position) const
 {
     auto* Save = CastChecked<UIslandSave>(UGameplayStatics::CreateSaveGameObject(UIslandSave::StaticClass()));
     Save->Seed = Seed;
+    Save->DayPhase = DayPhase;
     Save->TerrainRevision = TerrainRevision;
     Save->Position = Position;
     Save->Shale = ShaleCount;
@@ -518,9 +521,26 @@ void AIslandGameMode::UpdateBeacon()
     BeaconLight->SetLightColor(bSignalRestored ? FColor::Green : FColor(255, 110, 30));
 }
 
+void AIslandGameMode::UpdateDayLighting()
+{
+    if (!SunActor || !SkyFill || !LocalFill) { return; }
+    const auto Light = estratos::EvaluateDayLighting(DayPhase);
+    SunActor->SetActorRotation(FRotator(Light.sunPitch, 155, 0));
+    SunActor->GetLightComponent()->SetIntensity(static_cast<float>(4.0 * Light.daylight));
+    SkyFill->SetIntensity(static_cast<float>(0.12 + 1.13 * Light.daylight));
+    LocalFill->SetIntensity(static_cast<float>(1000.0 + 13000.0 * Light.daylight));
+}
+
 void AIslandGameMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    DayPhase = estratos::AdvanceDayPhase(DayPhase, DeltaSeconds);
+    LightingUpdateElapsed += DeltaSeconds;
+    if (LightingUpdateElapsed >= .2f)
+    {
+        LightingUpdateElapsed = 0.f;
+        UpdateDayLighting();
+    }
     auto* Player = GetWorld()->GetFirstPlayerController();
     auto* Character = Player ? Cast<AIslandCharacter>(Player->GetPawn()) : nullptr;
     if (!Character) { return; }
