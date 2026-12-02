@@ -96,11 +96,11 @@ AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>
     }
 
     AActor* Chunk = World.SpawnActor<AActor>();
+    if (!Chunk) { return nullptr; }
     auto* Mesh = NewObject<UProceduralMeshComponent>(Chunk);
     Chunk->AddInstanceComponent(Mesh);
     Chunk->SetRootComponent(Mesh);
-    Mesh->RegisterComponent();
-    Chunk->SetActorLocation(ToVector(Origin) * CellSize);
+    Mesh->SetRelativeLocation(ToVector(Origin) * CellSize);
     Mesh->SetCollisionProfileName(TEXT("BlockAll"));
     Mesh->bUseComplexAsSimpleCollision = true;
 
@@ -111,15 +111,22 @@ AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>
     {
         const FMeshSection& Section = Sections[Index];
         if (Section.Vertices.IsEmpty()) { continue; }
-        Mesh->CreateMeshSection_LinearColor(Index, Section.Vertices, Section.Triangles,
-            Section.Normals, TArray<FVector2D>(), TArray<FLinearColor>(),
-            TArray<FProcMeshTangent>(), true);
+        {
+            TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_PrepareCollisionSection);
+            Mesh->CreateMeshSection_LinearColor(Index, Section.Vertices, Section.Triangles,
+                Section.Normals, TArray<FVector2D>(), TArray<FLinearColor>(),
+                TArray<FProcMeshTangent>(), true);
+        }
         if (BaseMaterial)
         {
             auto* Tint = UMaterialInstanceDynamic::Create(BaseMaterial, Mesh);
             Tint->SetVectorParameterValue(TEXT("Color"), Colors[Index]);
             Mesh->SetMaterial(Index, Tint);
         }
+    }
+    {
+        TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_RegisterChunkMesh);
+        Mesh->RegisterComponent();
     }
     return Chunk;
 }
@@ -250,21 +257,32 @@ void AIslandGameMode::RebuildChunk(FIntVector Origin)
 {
     if (ChunkMeshJob.IsValid() && MeshJobOrigin == Origin) { bMeshJobInvalidated = true; }
     ChunksWithoutFaces.Remove(Origin);
-    const bool bWasLoaded = ChunkActors.Contains(Origin);
-    if (TObjectPtr<AActor> Existing; ChunkActors.RemoveAndCopyValue(Origin, Existing))
-    {
-        Existing->SetActorEnableCollision(false);
-        Existing->Destroy();
-    }
-    if (!bWasLoaded && !IsChunkVisible(Origin)) { return; }
+    if (!ChunkActors.Contains(Origin) && !IsChunkVisible(Origin)) { return; }
     ApplyChunkMesh(Origin, BuildChunkQuads(Voxels, {Origin.X, Origin.Y, Origin.Z}));
 }
 
 void AIslandGameMode::ApplyChunkMesh(FIntVector Origin, const TArray<estratos::VoxelQuad>& Quads)
 {
-    if (AActor* Chunk = SpawnChunk(*GetWorld(), {Origin.X, Origin.Y, Origin.Z}, Quads))
+    AActor* Replacement = nullptr;
+    if (!Quads.IsEmpty())
     {
-        ChunkActors.Add(Origin, Chunk);
+        Replacement = SpawnChunk(*GetWorld(), {Origin.X, Origin.Y, Origin.Z}, Quads);
+        if (!Replacement)
+        {
+            UE_LOG(LogTemp, Warning, TEXT("Falha ao criar a malha do chunk %s."), *Origin.ToString());
+            return;
+        }
+    }
+
+    // Only remove the old collider after the new component is registered.
+    if (TObjectPtr<AActor> Existing; ChunkActors.RemoveAndCopyValue(Origin, Existing))
+    {
+        Existing->SetActorEnableCollision(false);
+        Existing->Destroy();
+    }
+    if (Replacement)
+    {
+        ChunkActors.Add(Origin, Replacement);
     }
     else
     {
