@@ -4,7 +4,7 @@ Sandbox voxel original em primeira pessoa para Windows, Unreal Engine 5.8 e C++.
 
 ## Primeiro resultado jogável
 
-Ao clicar em Play num projeto atualizado, o jogador aparece numa ilha, anda e pula, quebra um bloco, recebe o recurso e posiciona um bloco para atravessar um vão. A sessão salva as mudanças e restaura a mesma ilha ao reabrir. A primeira versão é solo. Multiplayer, combate, criaturas, líquidos e mundos de escala ilimitada ficam fora desse recorte.
+Ao clicar em Play num projeto atualizado, o jogador aparece numa ilha, anda e pula, quebra um bloco, recebe o recurso e posiciona um bloco para atravessar um vão. Pressionar K salva as mudanças e restaura a mesma ilha ao reabrir. A primeira versão é solo. Multiplayer, combate, criaturas, líquidos e mundos de escala ilimitada ficam fora desse recorte.
 
 ## Requisitos em ordem
 
@@ -16,7 +16,7 @@ Ao clicar em Play num projeto atualizado, o jogador aparece numa ilha, anda e pu
 | R04 | Implementado, Play pendente · Quebrar e construir | A mira seleciona um bloco ao alcance. Quebrar remove um bloco. Posicionar preenche a célula adjacente à face e rejeita sobreposição com o jogador. A malha e a colisão são atualizadas nos chunks afetados. |
 | R05 | Implementado, Play pendente · Inventário rápido | Quebrar adiciona material. Construir gasta uma unidade. Seleção e quantidade aparecem no HUD. |
 | R06 | Implementado, Play pendente · Geração por semente | Uma semente produz a mesma ilha e os mesmos recursos na mesma versão do gerador. Chunks distantes podem ser carregados e descartados conforme o jogador se move. |
-| R07 | Salvamento | Salvar versão do formato, semente, posição, inventário e edições. Reabrir recria o terreno e reaplica as edições, inclusive remoções. |
+| R07 | Implementado, Play pendente · Salvamento | Salvar versão do formato, semente, posição, inventário e edições. Reabrir recria o terreno e reaplica as edições, inclusive remoções. |
 | R08 | Progressão própria | Combinar materiais para construir um repetidor e ativar um posto distante. O HUD mostra a ligação concluída. |
 
 ## Arquitetura
