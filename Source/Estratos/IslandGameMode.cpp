@@ -1,4 +1,5 @@
 #include "IslandGameMode.h"
+#include "Algo/AllOf.h"
 #include "IslandCharacter.h"
 #include "IslandSave.h"
 #include "IslandHUD.h"
@@ -8,6 +9,7 @@
 #include "Components/PointLightComponent.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/PointLight.h"
+#include "Engine/SkyAtmosphere.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Components/StaticMeshComponent.h"
@@ -62,13 +64,13 @@ struct FMeshSection
 
 AActor* SpawnChunk(UWorld& World, const estratos::VoxelWorld& Voxels, Cell Origin)
 {
-    FMeshSection Sections[2];
+    FMeshSection Sections[4];
     estratos::VisitExposedChunkFaces(Voxels, Origin, [&Sections, Origin](Cell Position, Cell Normal, Block Material)
     {
-        const int32 Section = Material == Block::Crystal ? 1 : 0;
+        const int32 Section = static_cast<int32>(Material) - 1;
         Sections[Section].AddFace({Position.x-Origin.x, Position.y-Origin.y, Position.z-Origin.z}, Normal);
     });
-    if (Sections[0].Vertices.IsEmpty() && Sections[1].Vertices.IsEmpty())
+    if (Algo::AllOf(Sections, [](const FMeshSection& Section) { return Section.Vertices.IsEmpty(); }))
     {
         return nullptr;
     }
@@ -84,8 +86,11 @@ AActor* SpawnChunk(UWorld& World, const estratos::VoxelWorld& Voxels, Cell Origi
 
     auto* BaseMaterial = LoadObject<UMaterialInterface>(nullptr,
         TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-    const FLinearColor Colors[] = {FLinearColor(.28f, .52f, .34f), FLinearColor(.16f, .75f, .95f)};
-    for (int32 Index = 0; Index < 2; ++Index)
+    const FLinearColor Colors[] = {
+        FLinearColor(.28f, .52f, .34f), FLinearColor(.16f, .75f, .95f),
+        FLinearColor(.38f, .17f, .065f), FLinearColor(.10f, .61f, .17f)
+    };
+    for (int32 Index = 0; Index < UE_ARRAY_COUNT(Sections); ++Index)
     {
         const FMeshSection& Section = Sections[Index];
         if (Section.Vertices.IsEmpty()) { continue; }
@@ -134,9 +139,13 @@ void AIslandGameMode::StartPlay()
     LoadProgress();
     UpdateVisibleChunks(ChunkOrigin(CellAt(ResumePosition)));
 
-    auto* Sun = World.SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-50, -30, 0));
-    Sun->GetLightComponent()->SetMobility(EComponentMobility::Movable);
-    Sun->GetLightComponent()->SetIntensity(3.f);
+    World.SpawnActor<ASkyAtmosphere>(FVector(0, 0, -10000), FRotator::ZeroRotator);
+    auto* Sun = World.SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-24, 155, 0));
+    auto* SunComponent = CastChecked<UDirectionalLightComponent>(Sun->GetLightComponent());
+    SunComponent->SetMobility(EComponentMobility::Movable);
+    SunComponent->SetAtmosphereSunLight(true);
+    SunComponent->SetLightColor(FColor(255, 242, 211));
+    SunComponent->SetIntensity(6.f);
     auto* Fill = World.SpawnActor<APointLight>(FVector(-1000, -900, 850), FRotator::ZeroRotator);
     auto* FillComponent = CastChecked<UPointLightComponent>(Fill->GetLightComponent());
     FillComponent->SetMobility(EComponentMobility::Movable);
@@ -188,6 +197,7 @@ void AIslandGameMode::LoadProgress()
         bSignalRestored = Save->bSignalRestored;
     }
     estratos::GenerateIsland(Voxels, static_cast<uint32>(Seed));
+    estratos::GrowForest(Voxels, static_cast<uint32>(Seed));
     estratos::GenerateSignalIsland(Voxels);
     for (const auto& Edit : Edits)
     {
@@ -342,7 +352,8 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         if (Position.x == 0 && Position.y == 0 && Position.z == 1) { return; }
         if (WriteBlock(Position, Block::Air))
         {
-            ++(Removed == Block::Crystal ? CrystalCount : ShaleCount);
+            if (Removed == Block::Crystal) { ++CrystalCount; }
+            if (Removed == Block::Shale) { ++ShaleCount; }
             RefreshCell(Position);
         }
         return;
