@@ -64,7 +64,24 @@ inline void GenerateSignalIsland(VoxelWorld& world) {
 
 enum class FrontierRegion { Meadow, Ridge, Plateau };
 constexpr int LegacyTerrainRevision = 1;
-constexpr int CurrentTerrainRevision = 2;
+constexpr int RegionalTerrainRevision = 2;
+constexpr int CurrentTerrainRevision = 3;
+
+inline int SupportedTerrainRevision(int revision) {
+    return revision >= LegacyTerrainRevision && revision <= CurrentTerrainRevision
+        ? revision : LegacyTerrainRevision;
+}
+
+inline bool IsCaveAir(int x, int y, int z) {
+    if (y < 3 || y > 5 || x < 89 || x > 108) { return false; }
+    if (x <= 94) { return z > 92 - x; }
+    return z >= -1 && z <= 1;
+}
+
+inline bool IsCaveOre(int x, int y, int z, std::uint32_t seed) {
+    if (x < 97 || x > 107 || (y != 2 && y != 6) || z < -1 || z > 1) { return false; }
+    return (x == 100 && y == 2 && z == 0) || SampleTerrain(x + z * 37, y, seed) % 4 == 0;
+}
 
 inline FrontierRegion RegionAt(int x) {
     return x < 48 ? FrontierRegion::Meadow : (x < 80 ? FrontierRegion::Ridge : FrontierRegion::Plateau);
@@ -89,12 +106,14 @@ void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor v
             const int y = originY + dy;
             if (x < 24) { continue; }
             const auto variation = SampleTerrain(x / 4, (y / 4) - (y % 4 < 0), seed);
-            const bool regional = revision == CurrentTerrainRevision;
+            const bool regional = revision >= RegionalTerrainRevision;
             const auto region = RegionAt(x);
             const int top = regional ? RegionalSurface(x, y, seed)
                                      : (x < 28 ? 0 : static_cast<int>(variation % 3));
             for (int z = -3; z <= top; ++z) {
-                Block material = Block::Shale;
+                const bool caves = revision >= CurrentTerrainRevision;
+                if (caves && IsCaveAir(x, y, z)) { continue; }
+                Block material = caves && IsCaveOre(x, y, z, seed) ? Block::CrystalOre : Block::Shale;
                 if (z == top) {
                     const auto density = regional && region == FrontierRegion::Plateau ? 7u : 29u;
                     if (SampleTerrain(x, y, seed) % density == 0) {

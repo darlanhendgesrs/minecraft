@@ -28,7 +28,7 @@ int main() {
     const auto grow = [](VoxelWorld& world, int x) {
         VisitFrontierColumn(x, 0, 1729, [&](Cell position, Block material) {
             world.Set(position, material);
-        }, CurrentTerrainRevision);
+        }, RegionalTerrainRevision);
     };
     for (int x = 16; x <= 96; x += 16) { grow(regional, x); }
     for (int x = 96; x >= 16; x -= 16) { grow(regionalReverse, x); }
@@ -50,4 +50,20 @@ int main() {
     }
     assert(grass > 0 && slate > 0 && plateauCrystals > 0);
     assert(regional.Get({23,0,0}) == Block::Air);
+    VoxelWorld cave;
+    for (const int x : {96, 80}) {
+        VisitFrontierColumn(x, 0, 1729, [&](Cell position, Block material) {
+            cave.Set(position, material);
+        }, CurrentTerrainRevision);
+    }
+    for (int x = 89; x <= 108; ++x) {
+        const int floor = x <= 94 ? 92 - x : -2;
+        assert(cave.Get({x,4,floor}) != Block::Air);
+        for (int dz = 1; dz <= 2; ++dz) { assert(cave.Get({x,4,floor+dz}) == Block::Air); }
+    }
+    assert(cave.Get({100,4,2}) != Block::Air);
+    assert(cave.Get({100,2,0}) == Block::CrystalOre);
+    assert(regional.Get({100,4,0}) != Block::Air);
+    assert(SupportedTerrainRevision(1) == 1 && SupportedTerrainRevision(2) == 2);
+    assert(SupportedTerrainRevision(42) == LegacyTerrainRevision);
 }

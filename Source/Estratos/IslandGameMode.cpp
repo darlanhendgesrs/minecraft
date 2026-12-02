@@ -87,7 +87,7 @@ TArray<estratos::VoxelQuad> BuildChunkQuads(const estratos::VoxelWorld& Voxels, 
 AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>& Quads)
 {
     TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_ApplyChunkMeshAndCollision);
-    FMeshSection Sections[static_cast<int32>(Block::Slate)];
+    FMeshSection Sections[static_cast<int32>(Block::CrystalOre)];
     for (const auto& Quad : Quads)
     {
         const int32 Section = static_cast<int32>(Quad.material) - 1;
@@ -112,7 +112,7 @@ AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>
     const FLinearColor Colors[] = {
         FLinearColor(.28f, .52f, .34f), FLinearColor(.16f, .75f, .95f),
         FLinearColor(.38f, .17f, .065f), FLinearColor(.10f, .61f, .17f),
-        FLinearColor(.31f, .65f, .17f), FLinearColor(.38f, .40f, .46f)
+        FLinearColor(.31f, .65f, .17f), FLinearColor(.38f, .40f, .46f), FLinearColor(.15f, .46f, .85f)
     };
     for (int32 Index = 0; Index < UE_ARRAY_COUNT(Sections); ++Index)
     {
@@ -192,6 +192,17 @@ void AIslandGameMode::StartPlay()
     LocalFill->SetCastShadows(false);
     UpdateDayLighting();
 
+    if (TerrainRevision >= estratos::CurrentTerrainRevision)
+    {
+        auto* CaveGlow = World.SpawnActor<APointLight>(FVector(10050, 450, 120), FRotator::ZeroRotator);
+        auto* Glow = CastChecked<UPointLightComponent>(CaveGlow->GetLightComponent());
+        Glow->SetMobility(EComponentMobility::Movable);
+        Glow->SetAttenuationRadius(650.f);
+        Glow->SetIntensity(2500.f);
+        Glow->SetLightColor(FColor(130, 195, 255));
+        Glow->SetCastShadows(false);
+    }
+
     auto* Station = World.SpawnActor<AStaticMeshActor>(BeaconPosition, FRotator::ZeroRotator);
     auto* Tower = Station->GetStaticMeshComponent();
     Tower->SetMobility(EComponentMobility::Movable);
@@ -228,8 +239,7 @@ void AIslandGameMode::LoadProgress()
     {
         Seed = Save->Seed;
         DayPhase = estratos::NormalizeDayPhase(Save->DayPhase);
-        TerrainRevision = Save->TerrainRevision == estratos::CurrentTerrainRevision
-            ? estratos::CurrentTerrainRevision : estratos::LegacyTerrainRevision;
+        TerrainRevision = estratos::SupportedTerrainRevision(Save->TerrainRevision);
         ResumePosition = Save->Position;
         ShaleCount = FMath::Max(0, Save->Shale);
         CrystalCount = FMath::Max(0, Save->Crystal);
@@ -601,7 +611,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         if (Position.x == 0 && Position.y == 0 && Position.z == 1) { return; }
         if (WriteBlock(Position, Block::Air))
         {
-            if (Removed == Block::Crystal) { ++CrystalCount; }
+            if (Removed == Block::Crystal || Removed == Block::CrystalOre) { ++CrystalCount; }
             if (Removed == Block::Shale || Removed == Block::Grass || Removed == Block::Slate) { ++ShaleCount; }
             RefreshCell(Position);
         }

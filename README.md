@@ -70,7 +70,7 @@ O [backlog mestre do Estratos](https://chatgpt.com/share/6b101ce0-2eac-83eb-a8ff
 
 ## Acompanhamento do desenvolvimento
 
-**2,4% · 11/450 funcionalidades contabilizadas · 0/33 módulos concluídos.**
+**2,9% · 13/450 funcionalidades contabilizadas · 0/33 módulos concluídos.**
 
 O código da V1 já cobre partes do backlog mestre e será conferido na fase correspondente. Um ID `Fxxx` entra no contador depois de cumprir seu aceite, com evidência registrada. Uma implementação parcial fica visível sem contar como concluída. A porcentagem geral é calculada sobre 450 funcionalidades, e cada um dos 33 módulos só é marcado como concluído quando todos os seus itens forem aceitos.
 
@@ -117,10 +117,11 @@ F007: pré-geração em segundo plano implementada; Play confirmado, captura do 
 - F071 · Bosque inicial: OK. No Play do Unreal 5.8, Darlan confirmou troncos e copas, caminho central e cristais acessíveis, e quebra de blocos com atualização da colisão.
 - Céu e sol estáticos: Play aprovado para céu, disco solar e iluminação. O ciclo dinâmico e o clima continuam pendentes. A intensidade do preenchimento do commit `92e22d5` fica sem aceite visual separado até confirmação específica.
 - Regressão da expansão: Play confirmou terreno novo e caminhável a leste do posto.
-- R10 · Regiões na expansão: implementado, Play pendente. Um mundo novo tem campo verde a partir de X=24, crista rochosa a partir de X=48 e platô com mais cristais a partir de X=80. A faixa central sobe em degraus de um bloco. Os testes cobrem as três regiões e a geração fora de ordem.
+- R10 · Regiões na expansão: Play aprovado. Um mundo novo tem campo verde a partir de X=24, crista rochosa a partir de X=48 e platô com mais cristais a partir de X=80. A faixa central sobe em degraus de um bloco. Os testes cobrem as três regiões e a geração fora de ordem.
 - Saves existentes mantêm a revisão original do terreno. Para ver as três regiões, inicie sem o slot local `EstratosV1`. Se quiser preservar seu mundo atual, mova o save para uma pasta de backup antes desse teste.
-- R14 · Dia e noite: implementado, Play pendente. Um dia dura quatro minutos. O sol cruza o céu e a iluminação muda com o horário. K salva a fase do dia junto com o mundo; saves antigos começam de manhã.
-- Próximo item: cavernas e minério, mantendo a compatibilidade das revisões anteriores.
+- R14 · Dia e noite e salvamento do horário: Play aprovado. F081 e F082 aceitos. Um dia dura quatro minutos. O sol cruza o céu e a iluminação muda com o horário. K salva a fase do dia junto com o mundo; saves antigos começam de manhã.
+- R13 · Caverna e minério: implementado, Play pendente. Em um mundo novo, siga a leste até o platô e procure a descida ao lado da faixa central (entrada X=89, Y=3–5). A galeria tem minério azul nas paredes; quebrá-lo adiciona cristal ao inventário.
+- A caverna pertence à revisão 3 do terreno. Saves das revisões 1 e 2 mantêm a geometria anterior.
 
 ### Fluxo de implementação
 

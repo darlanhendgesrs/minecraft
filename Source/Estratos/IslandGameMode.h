@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Async/Future.h"
 #include "day_cycle.h"
+#include "island_terrain.h"
 #include "GameFramework/GameModeBase.h"
 #include "voxel_faces.h"
 #include "IslandGameMode.generated.h"
@@ -36,7 +37,7 @@ private:
     UPROPERTY() TObjectPtr<class USkyLightComponent> SkyFill;
     UPROPERTY() TObjectPtr<class UPointLightComponent> LocalFill;
     void UpdateDayLighting();
-    int32 TerrainRevision = 2;
+    int32 TerrainRevision = estratos::CurrentTerrainRevision;
     int32 Seed = 1729;
     FVector ResumePosition = FVector(50, 50, 320);
     TMap<FIntVector, int32> Edits;

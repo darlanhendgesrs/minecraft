@@ -8,7 +8,7 @@
 
 namespace estratos {
 
-enum class Block : std::uint8_t { Air, Shale, Crystal, Bark, Leaves, Grass, Slate };
+enum class Block : std::uint8_t { Air, Shale, Crystal, Bark, Leaves, Grass, Slate, CrystalOre };
 
 struct Cell {
     int x;
