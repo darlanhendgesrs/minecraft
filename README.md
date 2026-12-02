@@ -141,6 +141,8 @@ O script compila e inicia uma partida de teste sem janela de jogo renderizada. P
 
 O script mostra as linhas `ESTRATOS_AUDIT` com comandos, verificações e resultado. O log completo, com o commit no nome, fica em `Saved/Logs/EstratosAudit-*.log`. Timeout, falha de build, saída com erro ou ausência de PASS resultam em falha. O primeiro cenário audita movimento, colisão, geração e descoberta no mapa. Aparência, luz e legibilidade do HUD continuam sujeitos a teste visual.
 
+**Primeira execução no Unreal 5.8:** `frontier_walk` deu PASS no commit `95346c5`, com seed 1729 e revisão 3. O personagem foi de X=29 até X=40, cruzou para o chunk X=32, permaneceu no chão, gerou a coluna seguinte e registrou a visita no mapa. O cenário valida esse percurso; ainda não cobre persistência do mapa, orientação pela bússola ou medição de tempo de frame.
+
 ### Fluxo de implementação
 
 1. Escolher o próximo item e registrar dependências e critério de aceite.
