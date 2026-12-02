@@ -9,7 +9,7 @@
 #include "Components/PointLightComponent.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/PointLight.h"
-#include "Engine/SkyAtmosphere.h"
+#include "Components/SkyAtmosphereComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Components/StaticMeshComponent.h"
