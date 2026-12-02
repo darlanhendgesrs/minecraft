@@ -63,7 +63,7 @@ struct FMeshSection
 AActor* SpawnChunk(UWorld& World, const estratos::VoxelWorld& Voxels, Cell Origin)
 {
     FMeshSection Sections[2];
-    estratos::VisitExposedChunkFaces(Voxels, Origin, [&Sections](Cell Position, Cell Normal, Block Material)
+    estratos::VisitExposedChunkFaces(Voxels, Origin, [&Sections, Origin](Cell Position, Cell Normal, Block Material)
     {
         const int32 Section = Material == Block::Crystal ? 1 : 0;
         Sections[Section].AddFace({Position.x-Origin.x, Position.y-Origin.y, Position.z-Origin.z}, Normal);
@@ -104,8 +104,8 @@ AActor* SpawnChunk(UWorld& World, const estratos::VoxelWorld& Voxels, Cell Origi
 
 Cell CellAt(const FVector& Position)
 {
-    return {FMath::FloorToInt(Position.X / CellSize), FMath::FloorToInt(Position.Y / CellSize),
-            FMath::FloorToInt(Position.Z / CellSize)};
+    return {FMath::FloorToInt32(Position.X / CellSize), FMath::FloorToInt32(Position.Y / CellSize),
+            FMath::FloorToInt32(Position.Z / CellSize)};
 }
 
 FIntVector ChunkOrigin(Cell Position)
@@ -166,7 +166,7 @@ void AIslandGameMode::StartPlay()
         {
             RestartPlayerAtTransform(Player, FTransform(ResumePosition));
         }
-        if (auto* Pawn = Player->GetPawn())
+        if (APawn* Pawn = Player->GetPawn())
         {
             Pawn->SetActorLocation(ResumePosition, false, nullptr, ETeleportType::ResetPhysics);
         }
