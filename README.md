@@ -112,6 +112,12 @@ F001 e F002: OK · geração e semente validadas pelos testes C++ e pela execuç
 
 F007: pré-geração em segundo plano implementada; Play confirmado, captura do worker pendente. A tarefa antecipa as colunas a leste e calcula apenas dados de blocos. O jogo aplica esses dados e respeita edições na thread principal. Se ainda não houver resultado ao chegar, gera a coluna próxima imediatamente para manter o terreno acessível. Os eventos `Estratos_PrefetchFrontier` e `Estratos_GenerateFrontier` permitem medir cada parte. A expansão é lateral e os dados gerados continuam em memória mesmo depois de as malhas saírem de cena.
 
+### Fase 02 · Living World
+
+- Bosque inicial: troncos e copas voxel gerados pela semente, com a faixa central livre. Teste C++ aprovado; Play desta integração pendente.
+- Céu e sol: iluminação diurna com atmosfera e disco solar. Play pendente. Tempo dinâmico e clima ficam nas próximas entregas da fase.
+- Próximo item: diferenciar as regiões do terreno em expansão, preservando a semente e as edições salvas.
+
 ### Fluxo de implementação
 
 1. Escolher o próximo item e registrar dependências e critério de aceite.

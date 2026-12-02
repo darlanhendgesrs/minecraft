@@ -29,6 +29,27 @@ inline void GenerateIsland(VoxelWorld& world, std::uint32_t seed) {
     }
 }
 
+inline void GrowForest(VoxelWorld& world, std::uint32_t seed) {
+    constexpr Cell roots[] = {{-7,-3,0}, {-7,3,0}, {-3,-5,0}, {-3,5,0}, {2,-5,0}, {2,5,0}, {6,-4,0}, {6,4,0}};
+    for (const Cell root : roots) {
+        const int ground = world.Get({root.x, root.y, 1}) == Block::Air ? 0 : 1;
+        if (world.Get({root.x, root.y, ground}) == Block::Air) { continue; }
+        const int crown = ground + 3 + static_cast<int>(SampleTerrain(root.x, root.y, seed) % 2);
+        for (int z = ground + 1; z <= crown; ++z) {
+            world.Set({root.x, root.y, z}, Block::Bark);
+        }
+        for (int dz = 0; dz <= 2; ++dz) {
+            for (int dy = -1; dy <= 1; ++dy) {
+                for (int dx = -1; dx <= 1; ++dx) {
+                    if (dz == 2 && dx*dx + dy*dy > 1) { continue; }
+                    const Cell leaf{root.x + dx, root.y + dy, crown + dz};
+                    if (world.Get(leaf) == Block::Air) { world.Set(leaf, Block::Leaves); }
+                }
+            }
+        }
+    }
+}
+
 inline void GenerateSignalIsland(VoxelWorld& world) {
     for (int x = 15; x <= 23; ++x) {
         for (int y = -4; y <= 4; ++y) {
