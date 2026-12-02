@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Async/Future.h"
 #include "day_cycle.h"
+#include "weather_cycle.h"
 #include "field_tools.h"
 #include "island_terrain.h"
 #include "GameFramework/GameModeBase.h"
@@ -29,6 +30,9 @@ public:
     TArray<FString> DescribeInventory() const;
 
     estratos::NightSky GetNightSky() const { return estratos::EvaluateNightSky(DayPhase, LunarNight); }
+
+    double GetVisibleRain() const { return bShelteredFromRain ? 0.0 : Weather.rain; }
+    double GetStormStrength() const { return Weather.storm; }
 
 private:
     bool bLogDebugEvents = false;
@@ -58,6 +62,9 @@ private:
     FIntVector ViewOrigin = FIntVector::ZeroValue;
     int32 LunarNight = 4;
     double DayPhase = estratos::InitialDayPhase;
+    estratos::Weather Weather;
+    bool bShelteredFromRain = false;
+    void UpdateRainShelter();
     float LightingUpdateElapsed = 0.f;
     UPROPERTY() TObjectPtr<class ADirectionalLight> SunActor;
     UPROPERTY() TObjectPtr<class USkyLightComponent> SkyFill;

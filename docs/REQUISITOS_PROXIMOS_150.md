@@ -51,8 +51,8 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 
 | ID | Entrega |
 | --- | --- |
-| F090 | Chuva |
-| F091 | Tempestade |
+| F090 | Chuva · precipitação visual com abrigo, Play pendente |
+| F091 | Tempestade · chuva intensa, vento visual e redução da luz, Play pendente |
 | F092 | Raios e trovões |
 | F093 | Neve |
 | F094 | Luz por voxel |

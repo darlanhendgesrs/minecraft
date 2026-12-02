@@ -1,4 +1,5 @@
 #include "../Source/Estratos/day_cycle.h"
+#include "../Source/Estratos/weather_cycle.h"
 
 #include <cassert>
 #include <limits>
@@ -28,4 +29,15 @@ int main() {
     assert(EvaluateNightSky(0, 4).terminator == -1);
     assert(EvaluateNightSky(0, 2).waxing);
     assert(!EvaluateNightSky(0, 6).waxing);
+    assert(EvaluateWeather(0, 0).rain == 0.0);
+    assert(EvaluateWeather(48, 0).rain == 0.0);
+    assert(EvaluateWeather(52, 0).rain > 0.0);
+    assert(EvaluateWeather(65, 0).rain == .55);
+    assert(EvaluateWeather(85, 0).storm > 0.0);
+    assert(EvaluateWeather(100, 0).storm == 1.0);
+    assert(EvaluateWeather(100, 0).rain == 1.0);
+    assert(EvaluateWeather(140, 0).storm == 0.0);
+    assert(EvaluateWeather(150, 0).rain == 0.0);
+    assert(EvaluateWeather(245, 0).rain == EvaluateWeather(65, 0).rain);
+    assert(EvaluateWeather(55, 10).rain == EvaluateWeather(65, 0).rain);
 }

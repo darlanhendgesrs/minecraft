@@ -8,6 +8,8 @@
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
 
+#include <cmath>
+
 namespace
 {
 constexpr double BlockSize = 100.0;
@@ -56,7 +58,32 @@ void AIslandHUD::DrawHUD()
     const float Y = Canvas->ClipY * .5f;
     DrawLine(X - 5, Y, X + 5, Y, FLinearColor::White, 1.f);
     DrawLine(X, Y - 5, X, Y + 5, FLinearColor::White, 1.f);
-    if (Game) { DrawNavigation(*Game); }
+    if (Game)
+    {
+        DrawRain(*Game);
+        DrawNavigation(*Game);
+    }
+}
+
+void AIslandHUD::DrawRain(const AIslandGameMode& Game)
+{
+    const double Rain = Game.GetVisibleRain();
+    if (Rain <= 0.01) { return; }
+
+    const double Storm = Game.GetStormStrength();
+    const double Time = GetWorld()->GetTimeSeconds();
+    const int32 Count = FMath::CeilToInt32(80.0 * Rain);
+    const float Length = static_cast<float>(Canvas->ClipY * (.014 + .018 * Storm));
+    const FLinearColor Color(.55f, .72f, .88f, static_cast<float>(Rain * .45));
+    for (int32 Index = 0; Index < Count; ++Index)
+    {
+        const auto Sample = estratos::SampleTerrain(Index, 0, 31991u);
+        const double Horizontal = (Sample & 0xffffu) / 65536.0 + Time * .15;
+        const double Vertical = (Sample >> 16) / 65536.0 + Time * 1.65;
+        const float X = static_cast<float>((Horizontal - std::floor(Horizontal)) * Canvas->ClipX);
+        const float Y = static_cast<float>((Vertical - std::floor(Vertical)) * Canvas->ClipY);
+        DrawLine(X, Y, X + Length * (.14 + .28 * Storm), Y + Length, Color, 1.f);
+    }
 }
 
 void AIslandHUD::DrawNightSky(const AIslandGameMode& Game)
@@ -84,7 +111,7 @@ void AIslandHUD::DrawNightSky(const AIslandGameMode& Game)
         if (ProjectVisible(8. + (Sample % 6500u) * .01, (Sample >> 16) * (360. / 65536.), Screen))
         {
             const float Size = 1.f + static_cast<float>(Index % 3) * .45f;
-            DrawRect(FLinearColor(.74f, .84f, 1.f, static_cast<float>(Sky.visibility * .85)),
+            DrawRect(FLinearColor(.74f, .84f, 1.f, static_cast<float>(Sky.visibility * (1.0 - Game.GetStormStrength()) * .85)),
                 Screen.X - Size * .5, Screen.Y - Size * .5, Size, Size);
         }
     }

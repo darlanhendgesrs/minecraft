@@ -6,6 +6,7 @@
 #include "IslandHUD.h"
 #include "Kismet/GameplayStatics.h"
 
+#include "CollisionQueryParams.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/DirectionalLight.h"
@@ -760,9 +761,24 @@ void AIslandGameMode::UpdateDayLighting()
     SunActor->SetActorRotation(FRotator(Light.sunPitch, 155, 0));
     const float Warmth = static_cast<float>(Light.twilight);
     SunActor->GetLightComponent()->SetLightColor(FLinearColor(1.f, .91f - .28f * Warmth, .77f - .41f * Warmth));
-    SunActor->GetLightComponent()->SetIntensity(static_cast<float>(4.0 * Light.daylight));
-    SkyFill->SetIntensity(static_cast<float>(0.12 + 1.13 * Light.daylight));
+    const double WeatherShade = 1.0 - .29 * Weather.rain - .21 * Weather.storm;
+    SunActor->GetLightComponent()->SetIntensity(static_cast<float>(4.0 * Light.daylight * WeatherShade));
+    SkyFill->SetIntensity(static_cast<float>(0.12 + 1.13 * Light.daylight * WeatherShade));
     LocalFill->SetIntensity(static_cast<float>(1000.0 + 13000.0 * Light.daylight));
+}
+
+void AIslandGameMode::UpdateRainShelter()
+{
+    bShelteredFromRain = false;
+    if (Weather.rain <= 0.0) { return; }
+    const auto* Player = GetWorld()->GetFirstPlayerController();
+    if (!Player || !Player->GetPawn()) { return; }
+    FVector Eye;
+    FRotator View;
+    Player->GetPlayerViewPoint(Eye, View);
+    const FCollisionQueryParams Query(SCENE_QUERY_STAT(EstratosRainShelter), true, Player->GetPawn());
+    bShelteredFromRain = GetWorld()->LineTraceTestByChannel(Eye, Eye + FVector(0, 0, 6000),
+        ECC_Visibility, Query);
 }
 
 void AIslandGameMode::UpdateSwampFog(double PlayerX)
@@ -989,11 +1005,16 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     LunarNight = estratos::AdvanceLunarNight(LunarNight, DayPhase - .25, DeltaSeconds);
     DayPhase = estratos::AdvanceDayPhase(DayPhase, DeltaSeconds);
+    if (!bAuditFrontier)
+    {
+        Weather = estratos::EvaluateWeather(GetWorld()->GetTimeSeconds(), static_cast<uint32>(Seed));
+    }
     LightingUpdateElapsed += DeltaSeconds;
     if (LightingUpdateElapsed >= .2f)
     {
         LightingUpdateElapsed = 0.f;
         UpdateDayLighting();
+        UpdateRainShelter();
     }
     auto* Player = GetWorld()->GetFirstPlayerController();
     auto* Character = Player ? Cast<AIslandCharacter>(Player->GetPawn()) : nullptr;

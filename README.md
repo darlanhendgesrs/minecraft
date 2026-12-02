@@ -143,6 +143,8 @@ F007: pré-geração em segundo plano implementada; Play confirmado, captura do 
 
 **Alvorada, crepúsculo e neblina.** A luz solar fica mais quente perto do horizonte. Em mundos com pântano, a neblina aumenta gradualmente nos primeiros 12 blocos após X=576 e fica mais densa à noite.
 
+**Chuva e tempestades.** A sessão começa com tempo limpo. A chuva começa por volta de 37–48 segundos após entrar, ganha vento e reduz a luz durante a tempestade. Um teto bloqueia a chuva visível ao personagem. O ciclo meteorológico recomeça ao entrar na partida.
+
 **Play da fase.** Em um mundo novo, siga a leste com a bússola, passe pela caverna e avance até as montanhas. Depois siga para X=256, Y=32–39 para encontrar o rio no fundo do vale e continue até X=320 para ver o lago. Confira a grama, as flores, as duas espécies de árvores e as mudanças no relevo, procure cristal na camada profunda e observe as nuvens durante o ciclo diurno. A validação visual no Unreal 5.8 está pendente. Os testes C++ cobrem continuidade do relevo, depósitos e compatibilidade da revisão anterior.
 
 ### Mapa de exploração
