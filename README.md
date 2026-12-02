@@ -70,11 +70,11 @@ O [backlog mestre do Estratos](https://chatgpt.com/share/6b101ce0-2eac-83eb-a8ff
 
 ## Acompanhamento do desenvolvimento
 
-**0,4% · 2/450 funcionalidades contabilizadas · 0/33 módulos concluídos.**
+**2,2% · 10/450 funcionalidades contabilizadas · 0/33 módulos concluídos.**
 
 O código da V1 já cobre partes do backlog mestre e será conferido na fase correspondente. Um ID `Fxxx` entra no contador depois de cumprir seu aceite, com evidência registrada. Uma implementação parcial fica visível sem contar como concluída. A porcentagem geral é calculada sobre 450 funcionalidades, e cada um dos 33 módulos só é marcado como concluído quando todos os seus itens forem aceitos.
 
-**Fase atual: 01 · Voxel Engine.** O primeiro lote abaixo já pertence a esta fase. Os demais lotes seguem a sequência acima. Os requisitos `R01–R18` continuam como histórico de entregas e referência de testes.
+**Fase atual: 02 · Living World.** O primeiro lote abaixo registra o trabalho da fase 01. Os demais lotes seguem a sequência acima. Os requisitos `R01–R18` continuam como histórico de entregas e referência de testes.
 
 ### Lote 01 · Voxel Engine e fluidez
 
@@ -83,32 +83,34 @@ O código da V1 já cobre partes do backlog mestre e será conferido na fase cor
 | 1 | F004 | Conferir coordenadas de chunks, incluindo fronteiras negativas. Preservar os testes da V1 como referência. | OK · teste de armazenamento |
 | 2 | F036 | Medir o custo de gerar e aplicar uma malha por chunk ao caminhar e editar blocos. Registrar a referência do R09. | Instrumentado, medição pendente |
 | 3 | F037 | Confirmar que vizinhos sólidos ocultam faces, inclusive entre chunks. Usar os testes como proteção das próximas otimizações. | OK · testes de faces e de cobertura |
-| 4 | F045 | Reprocessar apenas os chunks afetados por edições reais. Editar no centro atualiza um chunk; editar numa borda também atualiza o vizinho afetado. | Implementado, Play pendente |
-| 5 | F046 | Priorizar os chunks próximos, com um limite de trabalho por frame. A travessia mantém o chão sob o jogador. | Implementado, Play pendente |
-| 6 | F049 | Calcular os dados de malha em segundo plano e aplicá-los na thread de jogo. Uma edição nova invalida resultados antigos. | Implementado para chunks distantes, Play pendente |
-| 7 | F050 | Medir e reduzir o custo da colisão. Clicar para editar e caminhar na sequência não causa queda através do terreno. | Troca de colisão implementada, Play e medição pendentes |
-| 8 | F005 | Carregar chunks ao se aproximar; atravessar uma borda várias vezes não duplica trabalho nem atores. | Implementado, Play pendente |
-| 9 | F006 | Descarregar chunks distantes; retornar à região preserva todas as edições. | Implementado, Play pendente |
-| 10 | F038 | Medir a oportunidade de juntar faces equivalentes. Validar o resultado com formas de referência e comparação da contagem de triângulos. | Implementado, Play pendente |
+| 4 | F045 | Reprocessar apenas os chunks afetados por edições reais. Editar no centro atualiza um chunk; editar numa borda também atualiza o vizinho afetado. | OK · Play confirmado |
+| 5 | F046 | Priorizar os chunks próximos, com um limite de trabalho por frame. A travessia mantém o chão sob o jogador. | OK · Play confirmado |
+| 6 | F049 | Calcular os dados de malha em segundo plano e aplicá-los na thread de jogo. Uma edição nova invalida resultados antigos. | OK · Play confirmado |
+| 7 | F050 | Medir e reduzir o custo da colisão. Clicar para editar e caminhar na sequência não causa queda através do terreno. | OK · Play confirmado; medição pendente |
+| 8 | F005 | Carregar chunks ao se aproximar; atravessar uma borda várias vezes não duplica trabalho nem atores. | OK · Play confirmado |
+| 9 | F006 | Descarregar chunks distantes; retornar à região preserva todas as edições. | OK · Play confirmado |
+| 10 | F038 | Medir a oportunidade de juntar faces equivalentes. Validar o resultado com formas de referência e comparação da contagem de triângulos. | OK · Play confirmado |
 
 O primeiro passo é repetir o percurso que engasgou, com a mesma semente, configuração e máquina. Comparar o tempo de frame, em especial p95, e observar os picos nas fronteiras. Se a lentidão estiver fora do caminho de chunks, ajustar a ordem do lote com base na medição.
 
 ### Evidência do lote 01
+
+Build e Play confirmados pelo Darlan no Unreal 5.8 em 02/12/2026. A comparação de p95 continua pendente; nenhum ganho de tempo de frame foi quantificado.
 
 - O teste de malha confirma a mesma cobertura, orientação de faces e separação por material, inclusive em chunks negativos e nas fronteiras. Uma placa homogênea de 16 × 16 × 1 blocos emite 6 quads em vez de 576 faces unitárias (12 em vez de 1.152 triângulos).
 - Chunks sem faces ficam registrados até uma edição alterar a região ou uma face vizinha. Isso evita refazer a mesma busca ao atravessar uma fronteira.
 - A travessia prepara os chunks próximos imediatamente e monta no máximo um chunk distante por frame. A faixa de retenção é maior que a de carregamento para evitar refazer o trabalho ao voltar pela mesma borda. Ao descarregar, somente a malha e a colisão saem de cena; os voxels editados continuam no mundo.
 - A malha de um chunk distante é calculada em segundo plano usando uma cópia local de sua região e dos vizinhos face a face. Edições e geração de fronteira invalidam resultados antigos. Chunks próximos mantêm montagem síncrona para disponibilizar colisão.
 - Uma reconstrução prepara as seções antes de registrar a malha. O chunk anterior conserva a colisão até a malha substituta estar registrada. Se a edição realmente esvaziar o chunk visível, a colisão antiga é removida. A captura expõe `Estratos_PrepareCollisionSection` e `Estratos_RegisterChunkMesh` para separar preparação de registro.
-- No Unreal Insights, grave uma captura de CPU e compare o mesmo percurso. Procure os eventos `Estratos_UpdateVisibleChunks`, `Estratos_BuildChunkQuads` e `Estratos_ApplyChunkMeshAndCollision`. A redução de triângulos é confirmada pelo teste C++; o tempo de frame e a colisão ainda precisam de validação no Play.
+- No Unreal Insights, grave uma captura de CPU e compare o mesmo percurso. Procure os eventos `Estratos_UpdateVisibleChunks`, `Estratos_BuildChunkQuads` e `Estratos_ApplyChunkMeshAndCollision`. A redução de triângulos é confirmada pelo teste C++; a comparação de tempo de frame ainda está pendente.
 
 ### Geração ao explorar
 
 O mundo inicial tem duas ilhas. O terreno em expansão começa atrás do posto de sinal, a leste. Ao avançar nessa direção, novas colunas são geradas a partir da semente e das coordenadas. As edições do save, incluindo remoções, têm prioridade sobre os blocos gerados.
 
-F001–F003: expansão a leste implementada, Play pendente. O teste C++ cobre a faixa inicial preservada e a geração independente da ordem de visita. No editor, atravesse até o posto, siga para leste e verifique se o terreno continua aparecendo enquanto caminha. Edite um bloco na expansão, salve com K e reinicie para verificar a persistência.
+F001 e F002: OK · geração e semente validadas pelos testes C++ e pela execução confirmada no Unreal. F003 fica parcial: a expansão atual vai para leste. O teste C++ cobre a faixa inicial preservada e a geração independente da ordem de visita. No editor, atravesse até o posto, siga para leste e verifique se o terreno continua aparecendo enquanto caminha. Edite um bloco na expansão, salve com K e reinicie para verificar a persistência.
 
-F007: pré-geração em segundo plano implementada, Play pendente. A tarefa antecipa as colunas a leste e calcula apenas dados de blocos. O jogo aplica esses dados e respeita edições na thread principal. Se ainda não houver resultado ao chegar, gera a coluna próxima imediatamente para manter o terreno acessível. Os eventos `Estratos_PrefetchFrontier` e `Estratos_GenerateFrontier` permitem medir cada parte. A expansão é lateral e os dados gerados continuam em memória mesmo depois de as malhas saírem de cena.
+F007: pré-geração em segundo plano implementada; Play confirmado, captura do worker pendente. A tarefa antecipa as colunas a leste e calcula apenas dados de blocos. O jogo aplica esses dados e respeita edições na thread principal. Se ainda não houver resultado ao chegar, gera a coluna próxima imediatamente para manter o terreno acessível. Os eventos `Estratos_PrefetchFrontier` e `Estratos_GenerateFrontier` permitem medir cada parte. A expansão é lateral e os dados gerados continuam em memória mesmo depois de as malhas saírem de cena.
 
 ### Fluxo de implementação
 
