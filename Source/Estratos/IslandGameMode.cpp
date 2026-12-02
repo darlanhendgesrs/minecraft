@@ -33,6 +33,8 @@
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "island_terrain.h"
 
+#include <cmath>
+
 DEFINE_LOG_CATEGORY_STATIC(LogEstratosDebug, Log, All);
 
 #define ESTRATOS_DEBUG(...) \
@@ -239,6 +241,8 @@ void AIslandGameMode::StartPlay()
     LocalFill->SetIntensity(14000.f);
     LocalFill->SetCastShadows(false);
     UpdateDayLighting();
+
+    if (TerrainRevision >= estratos::HighlandTerrainRevision && !bAuditFrontier) { SpawnClouds(); }
 
     if (TerrainRevision >= estratos::CaveTerrainRevision)
     {
@@ -520,7 +524,7 @@ void AIslandGameMode::GenerateNearbyFrontier(FIntVector Origin)
 void AIslandGameMode::UpdateVisibleChunks(FIntVector Origin)
 {
     TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_UpdateVisibleChunks);
-    if (TerrainRevision >= estratos::CurrentTerrainRevision)
+    if (TerrainRevision >= estratos::AllDirectionsTerrainRevision)
     {
         const int32 Dx = Origin.X - ViewOrigin.X;
         const int32 Dy = Origin.Y - ViewOrigin.Y;
@@ -619,6 +623,54 @@ void AIslandGameMode::RefreshCell(Cell Position)
 void AIslandGameMode::UpdateBeacon()
 {
     BeaconLight->SetLightColor(bSignalRestored ? FColor::Green : FColor(255, 110, 30));
+}
+
+void AIslandGameMode::SpawnClouds()
+{
+    auto* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+    auto* Base = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (!Cube || !Base) { return; }
+    auto* White = UMaterialInstanceDynamic::Create(Base, this);
+    White->SetVectorParameterValue(TEXT("Color"), FLinearColor(.93f, .96f, 1.f));
+
+    for (int32 Index = 0; Index < 12; ++Index)
+    {
+        auto* Cloud = GetWorld()->SpawnActor<AStaticMeshActor>();
+        if (!Cloud) { continue; }
+        auto* Mesh = Cloud->GetStaticMeshComponent();
+        Mesh->SetMobility(EComponentMobility::Movable);
+        Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Mesh->SetCastShadow(false);
+        Mesh->SetStaticMesh(Cube);
+        Mesh->SetMaterial(0, White);
+        const bool bMain = Index % 2 == 0;
+        Cloud->SetActorScale3D(bMain ? FVector(17, 7, .8) : FVector(8, 8, .7));
+        Clouds.Add(Cloud);
+    }
+    UpdateClouds(ResumePosition);
+}
+
+void AIslandGameMode::UpdateClouds(const FVector& Position)
+{
+    if (Clouds.IsEmpty()) { return; }
+    constexpr double Period = 32000.0;
+    const double Drift = static_cast<double>(GetWorld()->GetTimeSeconds()) * 115.0;
+    const auto WrapNear = [](double WorldCoordinate, double Center)
+    {
+        const double Delta = WorldCoordinate - Center;
+        return Center + Delta - Period * std::floor(Delta / Period + .5);
+    };
+    for (int32 Index = 0; Index < Clouds.Num(); ++Index)
+    {
+        const int32 Group = Index / 2;
+        const auto Sample = estratos::SampleTerrain(Group, 0, static_cast<uint32>(Seed));
+        const double X = WrapNear(1500.0 + Group * 5340.0 + Drift, Position.X);
+        const double Y = WrapNear(500.0 + static_cast<double>(Sample % 28000u), Position.Y);
+        const bool bMain = Index % 2 == 0;
+        Clouds[Index]->SetActorLocation(FVector(X + (bMain ? 0.0 : 550.0),
+            Y + (bMain ? 0.0 : 300.0), 3600.0 + Group * 210.0 + (bMain ? 0.0 : 75.0)));
+    }
 }
 
 void AIslandGameMode::UpdateDayLighting()
@@ -854,6 +906,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         if (bAuditFrontier) { TickFrontierAudit(nullptr, DeltaSeconds); }
         return;
     }
+    UpdateClouds(Character->GetActorLocation());
     const FIntVector PlayerChunk = ChunkOrigin(CellAt(Character->GetActorLocation()));
     if (PlayerChunk != ViewOrigin)
     {

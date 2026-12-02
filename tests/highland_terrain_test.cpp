@@ -1,0 +1,54 @@
+#include "../Source/Estratos/island_terrain.h"
+
+#include <cassert>
+#include <cstdlib>
+
+int main() {
+    using namespace estratos;
+    constexpr std::uint32_t seed = 1729;
+
+    assert(HighlandRegionAt(112) == HighlandRegion::Plains);
+    assert(HighlandRegionAt(144) == HighlandRegion::Hills);
+    assert(HighlandRegionAt(208) == HighlandRegion::Mountains);
+    assert(HighlandSurface(175, 0, seed) > HighlandSurface(143, 0, seed));
+    assert(HighlandSurface(239, 0, seed) > HighlandSurface(175, 0, seed));
+
+    for (int y = -24; y <= 24; ++y) {
+        assert(std::abs(RegionalSurface(111, y, seed) - HighlandSurface(112, y, seed)) <= 1);
+        for (int x = 112; x < 384; ++x) {
+            assert(std::abs(HighlandSurface(x, y, seed) - HighlandSurface(x + 1, y, seed)) <= 1);
+            assert(std::abs(HighlandSurface(x, y, seed) - HighlandSurface(x, y + 1, seed)) <= 1);
+        }
+    }
+
+    VoxelWorld highland;
+    VoxelWorld legacy;
+    VisitFrontierColumn(224, 0, seed, [&](Cell cell, Block block) {
+        highland.Set(cell, block);
+    }, HighlandTerrainRevision);
+    VisitFrontierColumn(224, 0, seed, [&](Cell cell, Block block) {
+        legacy.Set(cell, block);
+    }, AllDirectionsTerrainRevision);
+
+    int slate = 0;
+    int shallowOre = 0;
+    int deepOre = 0;
+    for (int y = 0; y < VoxelWorld::ChunkSize; ++y) {
+        for (int x = 224; x < 224 + VoxelWorld::ChunkSize; ++x) {
+            assert(legacy.Get({x, y, -4}) == Block::Air);
+            for (int z = -12; z <= -4; ++z) {
+                const auto block = highland.Get({x, y, z});
+                assert(block == Block::Slate || block == Block::CrystalOre);
+                if (block == Block::Slate) {
+                    ++slate;
+                } else if (z <= -8) {
+                    ++deepOre;
+                } else {
+                    ++shallowOre;
+                }
+            }
+        }
+    }
+    assert(slate > 0);
+    assert(deepOre * 4 > shallowOre * 5);
+}

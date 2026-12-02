@@ -2,6 +2,8 @@
 
 #include "voxel_world.h"
 
+#include <algorithm>
+
 namespace estratos {
 
 inline std::uint32_t SampleTerrain(int x, int y, std::uint32_t seed) {
@@ -66,7 +68,9 @@ enum class FrontierRegion { Meadow, Ridge, Plateau };
 constexpr int LegacyTerrainRevision = 1;
 constexpr int RegionalTerrainRevision = 2;
 constexpr int CaveTerrainRevision = 3;
-constexpr int CurrentTerrainRevision = 4;
+constexpr int AllDirectionsTerrainRevision = 4;
+constexpr int HighlandTerrainRevision = 5;
+constexpr int CurrentTerrainRevision = HighlandTerrainRevision;
 
 inline int SupportedTerrainRevision(int revision) {
     return revision >= LegacyTerrainRevision && revision <= CurrentTerrainRevision
@@ -97,10 +101,33 @@ inline int RegionalSurface(int x, int y, std::uint32_t seed) {
     return ramp + variation;
 }
 
+enum class HighlandRegion { Plains, Hills, Mountains };
+
+inline HighlandRegion HighlandRegionAt(int x) {
+    return x < 144 ? HighlandRegion::Plains :
+        (x < 208 ? HighlandRegion::Hills : HighlandRegion::Mountains);
+}
+
+inline int HighlandSurface(int x, int y, std::uint32_t seed) {
+    const auto region = HighlandRegionAt(x);
+    if (region == HighlandRegion::Plains) { return 4; }
+
+    const int phase = region == HighlandRegion::Hills ? x - 144 : (x - 208) % 64;
+    const int distanceFromEdge = std::min(phase, 63 - phase);
+    const auto ridgeSeed = SampleTerrain(region == HighlandRegion::Hills ? 0 : (x - 208) / 64 + 1, 0, seed);
+    const int divisor = region == HighlandRegion::Hills ? 6 + static_cast<int>(ridgeSeed % 2)
+                                                       : 3 + static_cast<int>(ridgeSeed % 2);
+    // Each ridge returns to the same elevation before the next biome or repeat.
+    const int height = distanceFromEdge / divisor;
+    const int transverse = static_cast<int>(std::min<std::int64_t>(8,
+        y < 0 ? -static_cast<std::int64_t>(y) : y)) / 3;
+    return 4 + std::max(0, height - transverse);
+}
+
 inline bool FrontierIncludes(int x, int y, int revision) {
     if (x >= 24) { return true; }
     // Preserve both original islands and their gap. The other edges open into new terrain.
-    return revision >= CurrentTerrainRevision && (x <= -11 || y <= -8 || y >= 8);
+    return revision >= AllDirectionsTerrainRevision && (x <= -11 || y <= -8 || y >= 8);
 }
 
 inline bool FrontierColumnMayExist(int originX, int originY, int revision) {
@@ -121,18 +148,27 @@ void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor v
             const auto variation = SampleTerrain(x / 4, (y / 4) - (y % 4 < 0), seed);
             const bool regional = revision >= RegionalTerrainRevision;
             const auto region = x < -24 ? FrontierRegion::Ridge : RegionAt(x);
-            const int top = regional ? (x < 24 ? static_cast<int>(variation % 2) : RegionalSurface(x, y, seed))
-                                     : (x < 28 ? 0 : static_cast<int>(variation % 3));
-            for (int z = -3; z <= top; ++z) {
+            const bool highlands = revision >= HighlandTerrainRevision && x >= 112;
+            const int top = highlands ? HighlandSurface(x, y, seed)
+                : regional ? (x < 24 ? static_cast<int>(variation % 2) : RegionalSurface(x, y, seed))
+                           : (x < 28 ? 0 : static_cast<int>(variation % 3));
+            const int bottom = highlands ? -12 : -3;
+            for (int z = bottom; z <= top; ++z) {
                 const bool caves = revision >= CaveTerrainRevision;
                 if (caves && IsCaveAir(x, y, z)) { continue; }
                 Block material = caves && IsCaveOre(x, y, z, seed) ? Block::CrystalOre : Block::Shale;
+                if (highlands && z < -3) {
+                    const auto ore = SampleTerrain(x + z * 37, y, seed);
+                    const auto interval = z <= -8 ? 13u : 37u;
+                    material = ore % interval == 0 ? Block::CrystalOre : Block::Slate;
+                }
                 if (z == top) {
-                    const auto density = regional && region == FrontierRegion::Plateau ? 7u : 29u;
+                    const auto density = regional && !highlands && region == FrontierRegion::Plateau ? 7u : 29u;
                     if (SampleTerrain(x, y, seed) % density == 0) {
                         material = Block::Crystal;
                     } else if (regional) {
-                        material = region == FrontierRegion::Meadow ? Block::Grass : Block::Slate;
+                        material = (highlands ? HighlandRegionAt(x) != HighlandRegion::Mountains
+                                              : region == FrontierRegion::Meadow) ? Block::Grass : Block::Slate;
                     }
                 }
                 visit(Cell{x, y, z}, material);

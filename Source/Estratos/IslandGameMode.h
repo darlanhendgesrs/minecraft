@@ -60,6 +60,9 @@ private:
     UPROPERTY() TObjectPtr<class USkyLightComponent> SkyFill;
     UPROPERTY() TObjectPtr<class UPointLightComponent> LocalFill;
     void UpdateDayLighting();
+    UPROPERTY() TArray<TObjectPtr<class AStaticMeshActor>> Clouds;
+    void SpawnClouds();
+    void UpdateClouds(const FVector& Position);
     int32 TerrainRevision = estratos::CurrentTerrainRevision;
     int32 Seed = 1729;
     FVector ResumePosition = FVector(50, 50, 320);

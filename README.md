@@ -123,6 +123,10 @@ F007: pré-geração em segundo plano implementada; Play confirmado, captura do 
 - R13 · Caverna e minério: implementado, Play pendente. Em um mundo novo, siga a leste até o platô e procure a descida ao lado da faixa central (entrada X=89, Y=3–5). A galeria tem minério azul nas paredes; quebrá-lo adiciona cristal ao inventário.
 - A caverna pertence à revisão 3 do terreno. Saves das revisões 1 e 2 mantêm a geometria anterior.
 
+**Entrega de relevo e céu (revisão 5).** Mundos novos ganham planícies a leste em X=112, colinas em X=144 e montanhas em X=208. As transições têm desníveis de até um bloco nas rotas pelo relevo. Abaixo de Z=-3 há uma camada de ardósia com depósitos de cristal mais frequentes em profundidade. Nuvens se deslocam sobre a área explorada. Mundos existentes mantêm sua revisão.
+
+**Play da fase.** Em um mundo novo, siga a leste com a bússola, passe pela caverna e avance até as montanhas. Confira as mudanças no relevo, procure cristal na camada profunda e observe as nuvens durante o ciclo diurno. A validação visual no Unreal 5.8 está pendente. Os testes C++ cobrem continuidade do relevo, depósitos e compatibilidade da revisão anterior.
+
 ### Mapa de exploração
 
 F371 · Mapa em M, Play pendente. O mapa mostra em verde os chunks sobre os quais o jogador já esteve no chão. O marcador amarelo mostra o chunk atual e leste fica à direita. O mapa se ajusta à extensão explorada. Pressione K para salvar as descobertas; saves anteriores começam sem histórico. O mapa é uma visão de exploração por região e não mostra o relevo em detalhe.
@@ -201,16 +205,16 @@ Os itens abaixo são a fila de implementação. F003 já está implementado para
 
 | ID | Entrega |
 | --- | --- |
-| F008 | Montanhas |
-| F009 | Colinas |
-| F010 | Planícies |
-| F018 | Camadas geológicas |
-| F019 | Minério por profundidade |
-| F020 | Transições de biomas |
+| F008 | Montanhas · implementado, Play pendente |
+| F009 | Colinas · implementado, Play pendente |
+| F010 | Planícies · implementado, Play pendente |
+| F018 | Camadas geológicas · implementado, Play pendente |
+| F019 | Minério por profundidade · implementado, Play pendente |
+| F020 | Transições de biomas · implementado, Play pendente |
 | F072 | Espécies de árvores |
 | F074 | Grama de superfície |
 | F075 | Flores |
-| F086 | Nuvens |
+| F086 | Nuvens · implementado, Play pendente |
 
 #### Lote 3 · Player Interaction
 
