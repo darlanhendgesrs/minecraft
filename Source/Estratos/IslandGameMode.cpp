@@ -1,4 +1,5 @@
 #include "IslandGameMode.h"
+#include "Async/Async.h"
 #include "IslandCharacter.h"
 #include "IslandSave.h"
 #include "IslandHUD.h"
@@ -268,6 +269,60 @@ bool AIslandGameMode::NeedsChunk(FIntVector Origin) const
     return IsChunkVisible(Origin) && !ChunkActors.Contains(Origin) && !ChunksWithoutFaces.Contains(Origin);
 }
 
+void AIslandGameMode::UpdateFrontierPrefetch()
+{
+    constexpr int Size = estratos::VoxelWorld::ChunkSize;
+    if (FrontierJob.IsValid())
+    {
+        if (!FrontierJob.IsReady()) { return; }
+        FFrontierBatch Ready = FrontierJob.Get();
+        FrontierJob = TFuture<FFrontierBatch>();
+        for (auto& Entry : Ready)
+        {
+            if (!GeneratedFrontierColumns.Contains(Entry.Key))
+            {
+                PrefetchedFrontier.Add(Entry.Key, MoveTemp(Entry.Value));
+            }
+        }
+    }
+
+    for (auto It = PrefetchedFrontier.CreateIterator(); It; ++It)
+    {
+        const auto Key = It.Key();
+        if (estratos::ChunkDistance({Key.X, Key.Y, 0}, {ViewOrigin.X, ViewOrigin.Y, 0}) > 3 * Size)
+        {
+            It.RemoveCurrent();
+        }
+    }
+
+    TArray<FIntPoint> Missing;
+    const int32 NextX = ViewOrigin.X + 2 * Size;
+    if (NextX < Size) { return; }
+    for (int32 Dy = -Size; Dy <= Size; Dy += Size)
+    {
+        const FIntPoint Column(NextX, ViewOrigin.Y + Dy);
+        if (!GeneratedFrontierColumns.Contains(Column) && !PrefetchedFrontier.Contains(Column))
+        {
+            Missing.Add(Column);
+        }
+    }
+    if (Missing.IsEmpty()) { return; }
+
+    const uint32 WorldSeed = static_cast<uint32>(Seed);
+    FrontierJob = Async(EAsyncExecution::ThreadPool, [Columns = MoveTemp(Missing), WorldSeed]()
+    {
+        TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_PrefetchFrontier);
+        FFrontierBatch Batch;
+        for (const FIntPoint Column : Columns)
+        {
+            auto& Blocks = Batch.Add(Column);
+            estratos::VisitFrontierColumn(Column.X, Column.Y, WorldSeed,
+                [&Blocks](Cell Position, Block Material) { Blocks.Add({Position, Material}); });
+        }
+        return Batch;
+    });
+}
+
 void AIslandGameMode::GenerateNearbyFrontier(FIntVector Origin)
 {
     TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_GenerateFrontier);
@@ -280,12 +335,23 @@ void AIslandGameMode::GenerateNearbyFrontier(FIntVector Origin)
             const FIntPoint Column(Origin.X + Dx, Origin.Y + Dy);
             if (Column.X < Size || GeneratedFrontierColumns.Contains(Column)) { continue; }
             GeneratedFrontierColumns.Add(Column);
-            estratos::VisitFrontierColumn(Column.X, Column.Y, static_cast<uint32>(Seed),
-                [this](Cell Position, Block Material)
+            const auto ApplyBlock = [this](Cell Position, Block Material)
+            {
+                const FIntVector Key(Position.x, Position.y, Position.z);
+                if (!Edits.Contains(Key)) { Voxels.Set(Position, Material); }
+            };
+            TArray<FFrontierBlock> Cached;
+            if (PrefetchedFrontier.RemoveAndCopyValue(Column, Cached))
+            {
+                for (const FFrontierBlock& BlockData : Cached)
                 {
-                    const FIntVector Key(Position.x, Position.y, Position.z);
-                    if (!Edits.Contains(Key)) { Voxels.Set(Position, Material); }
-                });
+                    ApplyBlock(BlockData.Position, BlockData.Material);
+                }
+            }
+            else
+            {
+                estratos::VisitFrontierColumn(Column.X, Column.Y, static_cast<uint32>(Seed), ApplyBlock);
+            }
             for (const int32 Z : {-Size, 0})
             {
                 for (const auto& Neighbor : {
@@ -381,6 +447,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     if (!Character) { return; }
     const FIntVector PlayerChunk = ChunkOrigin(CellAt(Character->GetActorLocation()));
     if (PlayerChunk != ViewOrigin) { UpdateVisibleChunks(PlayerChunk); }
+    UpdateFrontierPrefetch();
     LoadNextPendingChunk();
 
     if (Player->WasInputKeyJustPressed(EKeys::One)) { SelectedBlock = Block::Shale; }

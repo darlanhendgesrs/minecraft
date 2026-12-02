@@ -106,7 +106,7 @@ O mundo inicial tem duas ilhas. O terreno em expansão começa atrás do posto d
 
 F001–F003: expansão a leste implementada, Play pendente. O teste C++ cobre a faixa inicial preservada e a geração independente da ordem de visita. No editor, atravesse até o posto, siga para leste e verifique se o terreno continua aparecendo enquanto caminha. Edite um bloco na expansão, salve com K e reinicie para verificar a persistência.
 
-F007: geração em segundo plano pendente. O evento `Estratos_GenerateFrontier` permite medir o custo atual. A expansão é lateral e os dados gerados continuam em memória mesmo depois de as malhas saírem de cena.
+F007: pré-geração em segundo plano implementada, Play pendente. A tarefa antecipa as colunas a leste e calcula apenas dados de blocos. O jogo aplica esses dados e respeita edições na thread principal. Se ainda não houver resultado ao chegar, gera a coluna próxima imediatamente para manter o terreno acessível. Os eventos `Estratos_PrefetchFrontier` e `Estratos_GenerateFrontier` permitem medir cada parte. A expansão é lateral e os dados gerados continuam em memória mesmo depois de as malhas saírem de cena.
 
 ### Fluxo de implementação
 

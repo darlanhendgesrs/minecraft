@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Async/Future.h"
 #include "GameFramework/GameModeBase.h"
 #include "voxel_world.h"
 #include "IslandGameMode.generated.h"
@@ -30,6 +31,15 @@ private:
     void LoadProgress();
     void SaveProgress(const FVector& Position) const;
     bool WriteBlock(estratos::Cell Cell, estratos::Block Block);
+    struct FFrontierBlock
+    {
+        estratos::Cell Position;
+        estratos::Block Material;
+    };
+    using FFrontierBatch = TMap<FIntPoint, TArray<FFrontierBlock>>;
+    TFuture<FFrontierBatch> FrontierJob;
+    FFrontierBatch PrefetchedFrontier;
+    void UpdateFrontierPrefetch();
     TSet<FIntPoint> GeneratedFrontierColumns;
     void GenerateNearbyFrontier(FIntVector Origin);
     void UpdateVisibleChunks(FIntVector Origin);
