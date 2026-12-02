@@ -22,6 +22,7 @@
 #include "Materials/MaterialInterface.h"
 #include "ProceduralMeshComponent.h"
 #include "voxel_faces.h"
+#include "chunk_streaming.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "island_terrain.h"
 
@@ -239,12 +240,13 @@ bool AIslandGameMode::WriteBlock(Cell Position, Block Material)
 void AIslandGameMode::RebuildChunk(FIntVector Origin)
 {
     ChunksWithoutFaces.Remove(Origin);
+    const bool bWasLoaded = ChunkActors.Contains(Origin);
     if (TObjectPtr<AActor> Existing; ChunkActors.RemoveAndCopyValue(Origin, Existing))
     {
         Existing->SetActorEnableCollision(false);
         Existing->Destroy();
     }
-    if (!IsChunkVisible(Origin)) { return; }
+    if (!bWasLoaded && !IsChunkVisible(Origin)) { return; }
     if (AActor* Chunk = SpawnChunk(*GetWorld(), Voxels, {Origin.X, Origin.Y, Origin.Z}))
     {
         ChunkActors.Add(Origin, Chunk);
@@ -257,30 +259,65 @@ void AIslandGameMode::RebuildChunk(FIntVector Origin)
 
 bool AIslandGameMode::IsChunkVisible(FIntVector Origin) const
 {
-    constexpr int Radius = 2 * estratos::VoxelWorld::ChunkSize;
-    return FMath::Abs(Origin.X - ViewOrigin.X) <= Radius &&
-        FMath::Abs(Origin.Y - ViewOrigin.Y) <= Radius &&
-        FMath::Abs(Origin.Z - ViewOrigin.Z) <= Radius;
+    return estratos::ChunkDistance({Origin.X, Origin.Y, Origin.Z},
+        {ViewOrigin.X, ViewOrigin.Y, ViewOrigin.Z}) <= estratos::LoadChunkDistance;
+}
+
+bool AIslandGameMode::NeedsChunk(FIntVector Origin) const
+{
+    return IsChunkVisible(Origin) && !ChunkActors.Contains(Origin) && !ChunksWithoutFaces.Contains(Origin);
 }
 
 void AIslandGameMode::UpdateVisibleChunks(FIntVector Origin)
 {
     TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_UpdateVisibleChunks);
     ViewOrigin = Origin;
+    PendingChunks.Reset();
+    const auto Distance = [Origin](FIntVector Key)
+    {
+        return estratos::ChunkDistance({Key.X, Key.Y, Key.Z}, {Origin.X, Origin.Y, Origin.Z});
+    };
     for (auto It = ChunkActors.CreateIterator(); It; ++It)
     {
-        if (!IsChunkVisible(It.Key()))
+        if (Distance(It.Key()) > estratos::RetainChunkDistance)
         {
             It.Value()->SetActorEnableCollision(false);
             It.Value()->Destroy();
             It.RemoveCurrent();
         }
     }
-    Voxels.VisitChunkOrigins([this](Cell Chunk)
+    for (auto It = ChunksWithoutFaces.CreateIterator(); It; ++It)
+    {
+        if (Distance(*It) > estratos::RetainChunkDistance) { It.RemoveCurrent(); }
+    }
+    Voxels.VisitChunkOrigins([this, &Distance](Cell Chunk)
     {
         const FIntVector Key(Chunk.x, Chunk.y, Chunk.z);
-        if (IsChunkVisible(Key) && !ChunkActors.Contains(Key) && !ChunksWithoutFaces.Contains(Key)) { RebuildChunk(Key); }
+        if (!NeedsChunk(Key)) { return; }
+        // Nearby chunks must have collision before movement can reach them.
+        if (Distance(Key) <= estratos::ImmediateChunkDistance)
+        {
+            RebuildChunk(Key);
+        }
+        else
+        {
+            PendingChunks.Add(Key);
+        }
     });
+    PendingChunks.Sort([&Distance](FIntVector A, FIntVector B) { return Distance(A) > Distance(B); });
+}
+
+void AIslandGameMode::LoadNextPendingChunk()
+{
+    while (!PendingChunks.IsEmpty())
+    {
+        const FIntVector Origin = PendingChunks.Pop();
+        if (NeedsChunk(Origin))
+        {
+            RebuildChunk(Origin);
+            return;
+        }
+    }
 }
 
 void AIslandGameMode::RefreshCell(Cell Position)
@@ -307,6 +344,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     if (!Character) { return; }
     const FIntVector PlayerChunk = ChunkOrigin(CellAt(Character->GetActorLocation()));
     if (PlayerChunk != ViewOrigin) { UpdateVisibleChunks(PlayerChunk); }
+    LoadNextPendingChunk();
 
     if (Player->WasInputKeyJustPressed(EKeys::One)) { SelectedBlock = Block::Shale; }
     if (Player->WasInputKeyJustPressed(EKeys::Two)) { SelectedBlock = Block::Crystal; }
