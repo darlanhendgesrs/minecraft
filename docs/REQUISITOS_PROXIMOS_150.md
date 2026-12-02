@@ -21,7 +21,7 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 
 | ID | Entrega |
 | --- | --- |
-| F011 | Vales |
+| F011 | Vales · implementado, Play pendente |
 | F012 | Rios |
 | F013 | Lagos |
 | F014 | Oceanos |

@@ -73,7 +73,8 @@ constexpr int AllDirectionsTerrainRevision = 4;
 constexpr int HighlandTerrainRevision = 5;
 constexpr int GroveTerrainRevision = 6;
 constexpr int MeadowPlantsTerrainRevision = 7;
-constexpr int CurrentTerrainRevision = MeadowPlantsTerrainRevision;
+constexpr int ValleyTerrainRevision = 8;
+constexpr int CurrentTerrainRevision = ValleyTerrainRevision;
 
 inline int SupportedTerrainRevision(int revision) {
     return revision >= LegacyTerrainRevision && revision <= CurrentTerrainRevision
@@ -129,6 +130,24 @@ inline int HighlandSurface(int x, int y, std::uint32_t seed) {
     return HighlandPlainSurface + std::max(0, height - transverse);
 }
 
+inline int ValleyCenterY(std::uint32_t seed) {
+    return 32 + static_cast<int>(SampleTerrain(0, 0, seed) % 8);
+}
+
+inline int HighlandSurfaceForRevision(int x, int y, std::uint32_t seed, int revision) {
+    const int surface = HighlandSurface(x, y, seed);
+    constexpr int valleyEntranceX = 224;
+    if (revision < ValleyTerrainRevision || x < valleyEntranceX) {
+        return surface;
+    }
+    const auto distance = std::abs(static_cast<std::int64_t>(y) - ValleyCenterY(seed));
+    const auto shoulder = std::max<std::int64_t>(0, distance - 3) / 2;
+    const int entrance = std::max(0, 12 - (x - valleyEntranceX) / 2);
+    // A flat floor keeps the valley traversable; the entrance and banks rise gradually.
+    const std::int64_t ceiling = 2 + shoulder + entrance;
+    return static_cast<int>(std::min<std::int64_t>(surface, ceiling));
+}
+
 inline bool FrontierIncludes(int x, int y, int revision) {
     if (x >= 24) { return true; }
     // Preserve both original islands and their gap. The other edges open into new terrain.
@@ -182,7 +201,7 @@ void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor v
             const bool regional = revision >= RegionalTerrainRevision;
             const auto region = x < -24 ? FrontierRegion::Ridge : RegionAt(x);
             const bool highlands = revision >= HighlandTerrainRevision && x >= 112;
-            const int top = highlands ? HighlandSurface(x, y, seed)
+            const int top = highlands ? HighlandSurfaceForRevision(x, y, seed, revision)
                 : regional ? (x < 24 ? static_cast<int>(variation % 2) : RegionalSurface(x, y, seed))
                            : (x < 28 ? 0 : static_cast<int>(variation % 3));
             const int bottom = highlands ? -12 : -3;

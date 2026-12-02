@@ -90,4 +90,28 @@ int main() {
     VisitFrontierColumn(112, 0, seed, [](Cell, Block block) {
         assert(!IsMeadowPlant(block));
     }, GroveTerrainRevision);
+
+    for (const auto valleySeed : {0u, seed, 9999u}) {
+        const int center = ValleyCenterY(valleySeed);
+        assert(HighlandSurfaceForRevision(256, center, valleySeed, ValleyTerrainRevision) == 2);
+        for (int x = 223; x < 384; ++x) {
+            assert(HighlandSurfaceForRevision(x, 0, valleySeed, ValleyTerrainRevision)
+                == HighlandSurface(x, 0, valleySeed));
+            for (int y = center - 30; y <= center + 30; ++y) {
+                const int surface = HighlandSurfaceForRevision(x, y, valleySeed, ValleyTerrainRevision);
+                assert(std::abs(surface - HighlandSurfaceForRevision(x + 1, y, valleySeed, ValleyTerrainRevision)) <= 1);
+                assert(std::abs(surface - HighlandSurfaceForRevision(x, y + 1, valleySeed, ValleyTerrainRevision)) <= 1);
+            }
+        }
+        VoxelWorld valley;
+        VisitFrontierColumn(256, 32, valleySeed, [&](Cell cell, Block block) {
+            valley.Set(cell, block);
+        }, ValleyTerrainRevision);
+        assert(valley.Get({256, center, 2}) != Block::Air);
+        assert(valley.Get({256, center, 3}) == Block::Air);
+        VisitFrontierColumn(256, 32, valleySeed, [&](Cell cell, Block block) {
+            valley.Set(cell, block);
+        }, MeadowPlantsTerrainRevision);
+        assert(valley.Get({256, center, 4}) != Block::Air);
+    }
 }
