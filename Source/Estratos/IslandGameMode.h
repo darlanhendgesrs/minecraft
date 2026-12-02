@@ -1,0 +1,39 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/GameModeBase.h"
+#include "voxel_world.h"
+#include "IslandGameMode.generated.h"
+
+UCLASS()
+class AIslandGameMode : public AGameModeBase
+{
+    GENERATED_BODY()
+
+public:
+    AIslandGameMode();
+    void StartPlay() override;
+    void Tick(float DeltaSeconds) override;
+
+private:
+    estratos::VoxelWorld Voxels;
+    UPROPERTY() TMap<FIntVector, TObjectPtr<AActor>> ChunkActors;
+    void RebuildChunk(FIntVector Origin);
+    FIntVector ViewOrigin = FIntVector::ZeroValue;
+    int32 Seed = 1729;
+    FVector ResumePosition = FVector(50, 50, 320);
+    TMap<FIntVector, int32> Edits;
+    void LoadProgress();
+    void SaveProgress(const FVector& Position) const;
+    bool WriteBlock(estratos::Cell Cell, estratos::Block Block);
+    void UpdateVisibleChunks(FIntVector Origin);
+    bool IsChunkVisible(FIntVector Origin) const;
+    bool bHasRepeater = false;
+    bool bSignalRestored = false;
+    UPROPERTY() TObjectPtr<class UPointLightComponent> BeaconLight;
+    void UpdateBeacon();
+    int32 ShaleCount = 8;
+    int32 CrystalCount = 0;
+    estratos::Block SelectedBlock = estratos::Block::Shale;
+    void RefreshCell(estratos::Cell Cell);
+};

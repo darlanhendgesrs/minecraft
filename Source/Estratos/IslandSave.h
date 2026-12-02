@@ -1,0 +1,22 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/SaveGame.h"
+#include "IslandSave.generated.h"
+
+UCLASS()
+class UIslandSave : public USaveGame
+{
+    GENERATED_BODY()
+
+public:
+    UPROPERTY() int32 Version = 1;
+    UPROPERTY() int32 Seed = 1729;
+    UPROPERTY() FVector Position = FVector(50, 50, 320);
+    UPROPERTY() int32 Shale = 8;
+    UPROPERTY() int32 Crystal = 0;
+    UPROPERTY() bool bHasRepeater = false;
+    UPROPERTY() bool bSignalRestored = false;
+    UPROPERTY() int32 Selected = 1;
+    UPROPERTY() TMap<FIntVector, int32> Edits;
+};

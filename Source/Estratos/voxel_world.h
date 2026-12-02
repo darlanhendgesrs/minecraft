@@ -56,6 +56,14 @@ public:
         return true;
     }
 
+    template <typename Visitor>
+    void VisitChunkOrigins(Visitor visit) const {
+        for (const auto& entry : chunks_) {
+            const Cell& key = entry.first;
+            visit(Cell{key.x * ChunkSize, key.y * ChunkSize, key.z * ChunkSize});
+        }
+    }
+
     std::size_t ChunkCount() const { return chunks_.size(); }
 
 private:
