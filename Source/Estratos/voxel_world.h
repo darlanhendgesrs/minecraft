@@ -64,6 +64,20 @@ public:
         }
     }
 
+    VoxelWorld SnapshotForMeshing(Cell origin) const {
+        VoxelWorld snapshot;
+        const Cell key = ChunkAt(origin);
+        constexpr Cell offsets[] = {{0,0,0}, {1,0,0}, {-1,0,0}, {0,1,0}, {0,-1,0}, {0,0,1}, {0,0,-1}};
+        for (const Cell offset : offsets) {
+            const Cell neighbor{key.x + offset.x, key.y + offset.y, key.z + offset.z};
+            const auto chunk = chunks_.find(neighbor);
+            if (chunk != chunks_.end()) {
+                snapshot.chunks_.emplace(neighbor, chunk->second);
+            }
+        }
+        return snapshot;
+    }
+
     std::size_t ChunkCount() const { return chunks_.size(); }
 
 private:

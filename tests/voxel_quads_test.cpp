@@ -47,4 +47,9 @@ int main() {
     world.Set({-4, 5, 0}, Block::Crystal);
     assert(VerifyCoverage(world, {-16, 0, 0}) > 6);
     assert(VerifyCoverage(world, {0, 0, 0}) == 5);
+    const auto snapshot = world.SnapshotForMeshing({-16, 0, 0});
+    assert(VerifyCoverage(snapshot, {-16, 0, 0}) == VerifyCoverage(world, {-16, 0, 0}));
+    world.Set({0, 0, 0}, Block::Air);
+    assert(snapshot.Get({0, 0, 0}) == Block::Crystal);
+    assert(world.Get({0, 0, 0}) == Block::Air);
 }

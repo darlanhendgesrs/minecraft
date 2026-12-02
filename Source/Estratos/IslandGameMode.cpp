@@ -70,23 +70,31 @@ struct FMeshSection
     }
 };
 
-AActor* SpawnChunk(UWorld& World, const estratos::VoxelWorld& Voxels, Cell Origin)
+TArray<estratos::VoxelQuad> BuildChunkQuads(const estratos::VoxelWorld& Voxels, Cell Origin)
 {
-    FMeshSection Sections[2];
+    TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_BuildChunkQuads);
+    TArray<estratos::VoxelQuad> Quads;
+    estratos::VisitMergedChunkFaces(Voxels, Origin, [&Quads](const estratos::VoxelQuad& Quad)
     {
-        TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_BuildChunkQuads);
-        estratos::VisitMergedChunkFaces(Voxels, Origin, [&Sections, Origin](const estratos::VoxelQuad& Quad)
-        {
-            const int32 Section = Quad.material == Block::Crystal ? 1 : 0;
-            Sections[Section].AddQuad(Quad, Origin);
-        });
+        Quads.Add(Quad);
+    });
+    return Quads;
+}
+
+AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>& Quads)
+{
+    TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_ApplyChunkMeshAndCollision);
+    FMeshSection Sections[2];
+    for (const auto& Quad : Quads)
+    {
+        const int32 Section = Quad.material == Block::Crystal ? 1 : 0;
+        Sections[Section].AddQuad(Quad, Origin);
     }
     if (Sections[0].Vertices.IsEmpty() && Sections[1].Vertices.IsEmpty())
     {
         return nullptr;
     }
 
-    TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_ApplyChunkMeshAndCollision);
     AActor* Chunk = World.SpawnActor<AActor>();
     auto* Mesh = NewObject<UProceduralMeshComponent>(Chunk);
     Chunk->AddInstanceComponent(Mesh);
@@ -240,6 +248,7 @@ bool AIslandGameMode::WriteBlock(Cell Position, Block Material)
 
 void AIslandGameMode::RebuildChunk(FIntVector Origin)
 {
+    if (ChunkMeshJob.IsValid() && MeshJobOrigin == Origin) { bMeshJobInvalidated = true; }
     ChunksWithoutFaces.Remove(Origin);
     const bool bWasLoaded = ChunkActors.Contains(Origin);
     if (TObjectPtr<AActor> Existing; ChunkActors.RemoveAndCopyValue(Origin, Existing))
@@ -248,7 +257,12 @@ void AIslandGameMode::RebuildChunk(FIntVector Origin)
         Existing->Destroy();
     }
     if (!bWasLoaded && !IsChunkVisible(Origin)) { return; }
-    if (AActor* Chunk = SpawnChunk(*GetWorld(), Voxels, {Origin.X, Origin.Y, Origin.Z}))
+    ApplyChunkMesh(Origin, BuildChunkQuads(Voxels, {Origin.X, Origin.Y, Origin.Z}));
+}
+
+void AIslandGameMode::ApplyChunkMesh(FIntVector Origin, const TArray<estratos::VoxelQuad>& Quads)
+{
+    if (AActor* Chunk = SpawnChunk(*GetWorld(), {Origin.X, Origin.Y, Origin.Z}, Quads))
     {
         ChunkActors.Add(Origin, Chunk);
     }
@@ -366,6 +380,7 @@ void AIslandGameMode::GenerateNearbyFrontier(FIntVector Origin)
     for (const FIntVector Chunk : ChangedBoundaries)
     {
         ChunksWithoutFaces.Remove(Chunk);
+        if (ChunkMeshJob.IsValid() && MeshJobOrigin == Chunk) { bMeshJobInvalidated = true; }
         if (ChunkActors.Contains(Chunk)) { RebuildChunk(Chunk); }
     }
 }
@@ -412,14 +427,34 @@ void AIslandGameMode::UpdateVisibleChunks(FIntVector Origin)
 
 void AIslandGameMode::LoadNextPendingChunk()
 {
+    if (ChunkMeshJob.IsValid())
+    {
+        if (!ChunkMeshJob.IsReady()) { return; }
+        auto Quads = ChunkMeshJob.Get();
+        ChunkMeshJob = TFuture<TArray<estratos::VoxelQuad>>();
+        if (!bMeshJobInvalidated && NeedsChunk(MeshJobOrigin))
+        {
+            ApplyChunkMesh(MeshJobOrigin, Quads);
+        }
+        else if (NeedsChunk(MeshJobOrigin))
+        {
+            PendingChunks.AddUnique(MeshJobOrigin);
+        }
+    }
+
     while (!PendingChunks.IsEmpty())
     {
         const FIntVector Origin = PendingChunks.Pop();
-        if (NeedsChunk(Origin))
-        {
-            RebuildChunk(Origin);
-            return;
-        }
+        if (!NeedsChunk(Origin)) { continue; }
+        const Cell Chunk{Origin.X, Origin.Y, Origin.Z};
+        MeshJobOrigin = Origin;
+        bMeshJobInvalidated = false;
+        ChunkMeshJob = Async(EAsyncExecution::ThreadPool,
+            [Snapshot = Voxels.SnapshotForMeshing(Chunk), Chunk]()
+            {
+                return BuildChunkQuads(Snapshot, Chunk);
+            });
+        return;
     }
 }
 
@@ -430,7 +465,11 @@ void AIslandGameMode::RefreshCell(Cell Position)
     for (const Cell Direction : {Cell{1,0,0}, Cell{-1,0,0}, Cell{0,1,0}, Cell{0,-1,0}, Cell{0,0,1}, Cell{0,0,-1}})
     {
         const FIntVector Neighbor = ChunkOrigin({Position.x+Direction.x, Position.y+Direction.y, Position.z+Direction.z});
-        if (Neighbor != Origin) { RebuildChunk(Neighbor); }
+        if (Neighbor != Origin &&
+            Voxels.Get({Position.x+Direction.x, Position.y+Direction.y, Position.z+Direction.z}) != Block::Air)
+        {
+            RebuildChunk(Neighbor);
+        }
     }
 }
 

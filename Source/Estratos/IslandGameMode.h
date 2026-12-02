@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "Async/Future.h"
 #include "GameFramework/GameModeBase.h"
-#include "voxel_world.h"
+#include "voxel_faces.h"
 #include "IslandGameMode.generated.h"
 
 UCLASS()
@@ -21,6 +21,10 @@ private:
     UPROPERTY() TMap<FIntVector, TObjectPtr<AActor>> ChunkActors;
     TSet<FIntVector> ChunksWithoutFaces;
     TArray<FIntVector> PendingChunks;
+    TFuture<TArray<estratos::VoxelQuad>> ChunkMeshJob;
+    FIntVector MeshJobOrigin = FIntVector::ZeroValue;
+    bool bMeshJobInvalidated = false;
+    void ApplyChunkMesh(FIntVector Origin, const TArray<estratos::VoxelQuad>& Quads);
     void LoadNextPendingChunk();
     bool NeedsChunk(FIntVector Origin) const;
     void RebuildChunk(FIntVector Origin);
