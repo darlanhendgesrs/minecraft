@@ -8,7 +8,7 @@ namespace estratos {
 
 enum class Block : std::uint8_t {
     Air = 0, Shale = 1, Crystal = 2, Bark = 3, Leaves = 4,
-    Grass = 5, Slate = 6, CrystalOre = 7
+    Grass = 5, Slate = 6, CrystalOre = 7, PaleBark = 8, NeedleLeaves = 9
 };
 
 enum class Tool : int { Hand, Axe, Pickaxe };
@@ -25,7 +25,7 @@ struct BlockDefinition {
     std::array<float, 3> color;
 };
 
-inline constexpr std::array<BlockDefinition, 8> BlockCatalog{{
+inline constexpr std::array<BlockDefinition, 10> BlockCatalog{{
     {Block::Air,        false, Resource::None,    1, 0.0,  Tool::Hand,    0.0,  {0, 0, 0}},
     {Block::Shale,      true,  Resource::Rock,    1, 1.1,  Tool::Pickaxe, .35,  {.28f, .52f, .34f}},
     {Block::Crystal,    true,  Resource::Crystal, 1, 1.65, Tool::Pickaxe, .55,  {.16f, .75f, .95f}},
@@ -33,7 +33,9 @@ inline constexpr std::array<BlockDefinition, 8> BlockCatalog{{
     {Block::Leaves,     true,  Resource::Sapling, 4, .22,  Tool::Hand,    .22,  {.10f, .61f, .17f}},
     {Block::Grass,      true,  Resource::Rock,    1, .45,  Tool::Hand,    .45,  {.31f, .65f, .17f}},
     {Block::Slate,      true,  Resource::Rock,    1, 1.1,  Tool::Pickaxe, .35,  {.38f, .40f, .46f}},
-    {Block::CrystalOre, true,  Resource::Crystal, 1, 1.65, Tool::Pickaxe, .55,  {.15f, .46f, .85f}}
+    {Block::CrystalOre, true,  Resource::Crystal, 1, 1.65, Tool::Pickaxe, .55,  {.15f, .46f, .85f}},
+    {Block::PaleBark,   true,  Resource::Wood,    1, 1.0,  Tool::Axe,     .35,  {.76f, .65f, .48f}},
+    {Block::NeedleLeaves, true, Resource::Sapling, 4, .22, Tool::Hand,   .22,  {.06f, .35f, .24f}}
 }};
 
 constexpr bool IsKnownBlock(int id) {

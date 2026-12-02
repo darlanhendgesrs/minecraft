@@ -27,7 +27,7 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | F014 | Oceanos |
 | F016 | Ravinas |
 | F051 | Campos abertos |
-| F054 | Bosque de casca clara |
+| F054 | Bosque de casca clara · implementado, Play pendente |
 | F056 | Deserto |
 | F057 | Savana |
 | F059 | Pântano |

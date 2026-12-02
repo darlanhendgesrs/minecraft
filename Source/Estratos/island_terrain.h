@@ -3,6 +3,7 @@
 #include "voxel_world.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 namespace estratos {
 
@@ -70,7 +71,8 @@ constexpr int RegionalTerrainRevision = 2;
 constexpr int CaveTerrainRevision = 3;
 constexpr int AllDirectionsTerrainRevision = 4;
 constexpr int HighlandTerrainRevision = 5;
-constexpr int CurrentTerrainRevision = HighlandTerrainRevision;
+constexpr int GroveTerrainRevision = 6;
+constexpr int CurrentTerrainRevision = GroveTerrainRevision;
 
 inline int SupportedTerrainRevision(int revision) {
     return revision >= LegacyTerrainRevision && revision <= CurrentTerrainRevision
@@ -136,6 +138,34 @@ inline bool FrontierColumnMayExist(int originX, int originY, int revision) {
         FrontierIncludes(originX + last, originY + last, revision);
 }
 
+template <typename Visitor>
+void VisitHighlandGrove(int originX, int originY, std::uint32_t seed, Visitor& visit) {
+    if (originX < 112 || originX >= 208) { return; }
+    const bool conifers = HighlandRegionAt(originX) == HighlandRegion::Hills;
+    const auto layout = SampleTerrain(originX, originY, seed);
+    // Keep roots away from chunk edges and preserve a clear east-west route near Y=0.
+    const int rootY = originY + 6 + static_cast<int>(layout % 4);
+    for (const int offset : {4, 11}) {
+        const int rootX = originX + offset;
+        const int ground = HighlandSurface(rootX, rootY, seed);
+        const int height = conifers ? 5 : 3;
+        for (int dz = 1; dz <= height; ++dz) {
+            visit(Cell{rootX, rootY, ground + dz}, conifers ? Block::Bark : Block::PaleBark);
+        }
+        for (int dz = height - 1; dz <= height + 1; ++dz) {
+            const int radius = conifers ? height + 1 - dz : 1;
+            for (int dy = -radius; dy <= radius; ++dy) {
+                for (int dx = -radius; dx <= radius; ++dx) {
+                    if (dz <= height && dx == 0 && dy == 0) { continue; }
+                    if (std::abs(dx) + std::abs(dy) > radius + (conifers ? 0 : 1)) { continue; }
+                    visit(Cell{rootX + dx, rootY + dy, ground + dz},
+                          conifers ? Block::NeedleLeaves : Block::Leaves);
+                }
+            }
+        }
+    }
+}
+
 // Every frontier column can be generated independently of the order of exploration.
 template <typename Visitor>
 void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor visit, int revision = LegacyTerrainRevision) {
@@ -175,6 +205,7 @@ void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor v
             }
         }
     }
+    if (revision >= GroveTerrainRevision) { VisitHighlandGrove(originX, originY, seed, visit); }
 }
 
 }

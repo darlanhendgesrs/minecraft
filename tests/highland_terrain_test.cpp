@@ -51,4 +51,23 @@ int main() {
     }
     assert(slate > 0);
     assert(deepOre * 4 > shallowOre * 5);
+
+    for (const int originX : {112, 160, 208}) {
+        int paleTrunks = 0;
+        int needleBlocks = 0;
+        VisitFrontierColumn(originX, 0, seed, [&](Cell cell, Block block) {
+            if (block == Block::PaleBark) { ++paleTrunks; }
+            if (block == Block::NeedleLeaves) { ++needleBlocks; }
+            assert(cell.x >= originX && cell.x < originX + VoxelWorld::ChunkSize);
+            assert(cell.y >= 0 && cell.y < VoxelWorld::ChunkSize);
+            if (cell.y <= 1) {
+                assert(cell.z <= HighlandSurface(cell.x, cell.y, seed));
+            }
+        }, GroveTerrainRevision);
+        assert((paleTrunks > 0) == (originX == 112));
+        assert((needleBlocks > 0) == (originX == 160));
+        VisitFrontierColumn(originX, 0, seed, [](Cell, Block block) {
+            assert(block != Block::PaleBark && block != Block::NeedleLeaves);
+        }, HighlandTerrainRevision);
+    }
 }

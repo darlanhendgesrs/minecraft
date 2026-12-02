@@ -125,7 +125,9 @@ F007: pré-geração em segundo plano implementada; Play confirmado, captura do 
 
 **Entrega de relevo e céu (revisão 5).** Mundos novos ganham planícies a leste em X=112, colinas em X=144 e montanhas em X=208. As transições têm desníveis de até um bloco nas rotas pelo relevo. Abaixo de Z=-3 há uma camada de ardósia com depósitos de cristal mais frequentes em profundidade. Nuvens se deslocam sobre a área explorada. Mundos existentes mantêm sua revisão.
 
-**Play da fase.** Em um mundo novo, siga a leste com a bússola, passe pela caverna e avance até as montanhas. Confira as mudanças no relevo, procure cristal na camada profunda e observe as nuvens durante o ciclo diurno. A validação visual no Unreal 5.8 está pendente. Os testes C++ cobrem continuidade do relevo, depósitos e compatibilidade da revisão anterior.
+**Vegetação (revisão 6).** Mundos novos têm bosques de casca clara nas planícies e coníferas nas colinas. A faixa central continua livre. Troncos e folhas usam o sistema existente de mineração e coleta. Saves anteriores mantêm sua vegetação.
+
+**Play da fase.** Em um mundo novo, siga a leste com a bússola, passe pela caverna e avance até as montanhas. Confira as duas espécies de árvores e as mudanças no relevo, procure cristal na camada profunda e observe as nuvens durante o ciclo diurno. A validação visual no Unreal 5.8 está pendente. Os testes C++ cobrem continuidade do relevo, depósitos e compatibilidade da revisão anterior.
 
 ### Mapa de exploração
 
@@ -211,7 +213,7 @@ Os itens abaixo são a fila de implementação. F003 já está implementado para
 | F018 | Camadas geológicas · implementado, Play pendente |
 | F019 | Minério por profundidade · implementado, Play pendente |
 | F020 | Transições de biomas · implementado, Play pendente |
-| F072 | Espécies de árvores |
+| F072 | Espécies de árvores · implementado, Play pendente |
 | F074 | Grama de superfície |
 | F075 | Flores |
 | F086 | Nuvens · implementado, Play pendente |
