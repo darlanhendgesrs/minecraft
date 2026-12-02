@@ -14,4 +14,14 @@ int main() {
     assert(AdvanceDayPhase(.125, DayDurationSeconds) == .125);
     assert(NormalizeDayPhase(-.25) == .75);
     assert(NormalizeDayPhase(std::numeric_limits<double>::quiet_NaN()) == InitialDayPhase);
+    assert(AdvanceLunarNight(4, .75, 0) == 4);
+    assert(AdvanceLunarNight(7, .99, 5) == 0);
+    assert(AdvanceLunarNight(4, .5, DayDurationSeconds * 3) == 7);
+    assert(EvaluateNightSky(.5, 4).visibility == 0);
+    assert(EvaluateNightSky(0, 4).visibility == 1);
+    assert(EvaluateNightSky(0, 4).moonElevation > 49);
+    assert(EvaluateNightSky(0, 0).terminator == 1);
+    assert(EvaluateNightSky(0, 4).terminator == -1);
+    assert(EvaluateNightSky(0, 2).waxing);
+    assert(!EvaluateNightSky(0, 6).waxing);
 }

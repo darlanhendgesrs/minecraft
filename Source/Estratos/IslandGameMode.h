@@ -28,6 +28,8 @@ public:
     bool IsInventoryOpen() const { return bInventoryOpen; }
     TArray<FString> DescribeInventory() const;
 
+    estratos::NightSky GetNightSky() const { return estratos::EvaluateNightSky(DayPhase, LunarNight); }
+
 private:
     bool bLogDebugEvents = false;
     bool bAuditFrontier = false;
@@ -54,6 +56,7 @@ private:
     void RebuildChunk(FIntVector Origin);
     FIntPoint FrontierDirection = FIntPoint(1, 0);
     FIntVector ViewOrigin = FIntVector::ZeroValue;
+    int32 LunarNight = 4;
     double DayPhase = estratos::InitialDayPhase;
     float LightingUpdateElapsed = 0.f;
     UPROPERTY() TObjectPtr<class ADirectionalLight> SunActor;

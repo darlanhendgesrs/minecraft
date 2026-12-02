@@ -2,9 +2,11 @@
 
 #include "IslandGameMode.h"
 #include "Engine/Canvas.h"
+#include "CollisionQueryParams.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Pawn.h"
+#include "Kismet/GameplayStatics.h"
 
 namespace
 {
@@ -28,6 +30,7 @@ void AIslandHUD::DrawHUD()
     if (!Canvas) { return; }
 
     const auto* Game = GetWorld()->GetAuthGameMode<AIslandGameMode>();
+    if (Game) { DrawNightSky(*Game); }
     if (Game && Game->IsExplorationMapOpen())
     {
         DrawExplorationMap(*Game);
@@ -54,6 +57,53 @@ void AIslandHUD::DrawHUD()
     DrawLine(X - 5, Y, X + 5, Y, FLinearColor::White, 1.f);
     DrawLine(X, Y - 5, X, Y + 5, FLinearColor::White, 1.f);
     if (Game) { DrawNavigation(*Game); }
+}
+
+void AIslandHUD::DrawNightSky(const AIslandGameMode& Game)
+{
+    const auto Sky = Game.GetNightSky();
+    const auto* Player = GetOwningPlayerController();
+    if (!Player || Sky.visibility <= 0.0) { return; }
+
+    FVector Eye;
+    FRotator View;
+    Player->GetPlayerViewPoint(Eye, View);
+    const FCollisionQueryParams Query(SCENE_QUERY_STAT(EstratosSkyOcclusion), true, Player->GetPawn());
+    const auto ProjectVisible = [&](double Elevation, double Yaw, FVector2D& Screen)
+    {
+        const FVector Point = Eye + FRotator(Elevation, Yaw, 0).Vector() * 150000.;
+        return UGameplayStatics::ProjectWorldToScreen(Player, Point, Screen, true) &&
+            Screen.X >= 0 && Screen.X <= Canvas->ClipX && Screen.Y >= 0 && Screen.Y <= Canvas->ClipY &&
+            !GetWorld()->LineTraceTestByChannel(Eye, Point, ECC_Visibility, Query);
+    };
+
+    for (uint32 Index = 0; Index < 48; ++Index)
+    {
+        const auto Sample = estratos::SampleTerrain(static_cast<int>(Index), 0, 40871u);
+        FVector2D Screen;
+        if (ProjectVisible(8. + (Sample % 6500u) * .01, (Sample >> 16) * (360. / 65536.), Screen))
+        {
+            const float Size = 1.f + static_cast<float>(Index % 3) * .45f;
+            DrawRect(FLinearColor(.74f, .84f, 1.f, static_cast<float>(Sky.visibility * .85)),
+                Screen.X - Size * .5, Screen.Y - Size * .5, Size, Size);
+        }
+    }
+
+    FVector2D Moon;
+    if (Sky.moonElevation <= 0.0 || Sky.terminator >= 1.0 ||
+        !ProjectVisible(Sky.moonElevation, Sky.moonYaw, Moon)) { return; }
+
+    const float Radius = Canvas->ClipY * .018f;
+    const FLinearColor Color(.80f, .88f, 1.f, static_cast<float>(Sky.visibility));
+    for (int Row = 0; Row < 24; ++Row)
+    {
+        const float Height = 2.f * Radius / 24.f;
+        const float Y = -Radius + (Row + .5f) * Height;
+        const float Edge = FMath::Sqrt(Radius * Radius - Y * Y);
+        const float Cut = Edge * static_cast<float>(Sky.terminator);
+        const float Left = Sky.waxing ? Cut : -Edge;
+        DrawRect(Color, Moon.X + Left, Moon.Y + Y - Height * .5f, Edge - Cut, Height);
+    }
 }
 
 void AIslandHUD::DrawNavigation(const AIslandGameMode& Game)

@@ -41,9 +41,9 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | F077 | Plantas de deserto · cactos decorativos, Play pendente |
 | F078 | Trepadeiras |
 | F080 | Queda de folhas |
-| F083 | Lua |
-| F084 | Fases lunares |
-| F085 | Estrelas |
+| F083 | Lua · implementado, Play pendente |
+| F084 | Fases lunares · implementado, Play pendente |
+| F085 | Estrelas · implementado, Play pendente |
 | F088 | Alvorada e crepúsculo |
 | F089 | Neblina |
 

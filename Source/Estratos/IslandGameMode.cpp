@@ -354,6 +354,7 @@ void AIslandGameMode::LoadProgress()
     {
         Seed = Save->Seed;
         DayPhase = estratos::NormalizeDayPhase(Save->DayPhase);
+        LunarNight = FMath::Clamp(Save->LunarNight, 0, estratos::LunarCycleNights - 1);
         TerrainRevision = estratos::SupportedTerrainRevision(Save->TerrainRevision);
         ResumePosition = Save->Position;
         ShaleCount = FMath::Max(0, Save->Shale);
@@ -392,6 +393,7 @@ void AIslandGameMode::SaveProgress(const FVector& Position) const
     auto* Save = CastChecked<UIslandSave>(UGameplayStatics::CreateSaveGameObject(UIslandSave::StaticClass()));
     Save->Seed = Seed;
     Save->DayPhase = DayPhase;
+    Save->LunarNight = LunarNight;
     Save->TerrainRevision = TerrainRevision;
     Save->Position = Position;
     Save->Shale = ShaleCount;
@@ -955,6 +957,7 @@ bool AIslandGameMode::ContinueMining(Cell Position, Block Material, float DeltaS
 void AIslandGameMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    LunarNight = estratos::AdvanceLunarNight(LunarNight, DayPhase - .25, DeltaSeconds);
     DayPhase = estratos::AdvanceDayPhase(DayPhase, DeltaSeconds);
     LightingUpdateElapsed += DeltaSeconds;
     if (LightingUpdateElapsed >= .2f)

@@ -13,6 +13,7 @@ public:
     void DrawHUD() override;
 
 private:
+    void DrawNightSky(const class AIslandGameMode& Game);
     void DrawNavigation(const class AIslandGameMode& Game);
     void DrawExplorationMap(const class AIslandGameMode& Game);
 };
