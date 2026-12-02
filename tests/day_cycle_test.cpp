@@ -40,4 +40,12 @@ int main() {
     assert(EvaluateWeather(150, 0).rain == 0.0);
     assert(EvaluateWeather(245, 0).rain == EvaluateWeather(65, 0).rain);
     assert(EvaluateWeather(55, 10).rain == EvaluateWeather(65, 0).rain);
+    assert(SecondsSinceLightning(94, 0) == 0.0);
+    assert(SecondsSinceLightning(95, 0) == 1.0);
+    assert(SecondsSinceLightning(95 + WeatherCycleSeconds, 0) == 1.0);
+    assert(SecondsSinceLightning(100, 5) == 0.0);
+    assert(LightningFlash(0.0) > LightningFlash(.04));
+    assert(LightningFlash(.12) == 0.0);
+    assert(LightningFlash(.16) > 0.0);
+    assert(LightningFlash(.85) == 0.0);
 }

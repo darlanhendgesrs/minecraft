@@ -7,6 +7,8 @@
 #include "Kismet/GameplayStatics.h"
 
 #include "CollisionQueryParams.h"
+#include "Components/AudioComponent.h"
+#include "Sound/SoundWaveProcedural.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/DirectionalLight.h"
@@ -767,6 +769,51 @@ void AIslandGameMode::UpdateDayLighting()
     LocalFill->SetIntensity(static_cast<float>(1000.0 + 13000.0 * Light.daylight));
 }
 
+void AIslandGameMode::UpdateThunder(double ElapsedSeconds)
+{
+    constexpr double SoundDelay = .85;
+    constexpr double SoundDuration = 1.8;
+    const double PreviousAge = LightningAge;
+    LightningAge = estratos::SecondsSinceLightning(ElapsedSeconds, static_cast<uint32>(Seed));
+    if (PreviousAge < SoundDelay && LightningAge >= SoundDelay && LightningAge < SoundDelay + .5)
+    {
+        PlayThunder();
+        ESTRATOS_DEBUG(TEXT("event=thunder elapsed=%.2f"), ElapsedSeconds);
+    }
+    if (IsValid(ThunderAudio.Get()) && LightningAge >= SoundDelay + SoundDuration)
+    {
+        ThunderAudio->Stop();
+        ThunderAudio = nullptr;
+    }
+}
+
+void AIslandGameMode::PlayThunder()
+{
+    constexpr int32 Rate = 22050;
+    constexpr int32 SampleCount = 39690;
+    TArray<int16> Samples;
+    Samples.SetNumUninitialized(SampleCount);
+
+    uint32 NoiseState = static_cast<uint32>(Seed) ^ 0x7cf61a43u;
+    double Rumbling = 0.0;
+    for (int32 Index = 0; Index < SampleCount; ++Index)
+    {
+        NoiseState = NoiseState * 1664525u + 1013904223u;
+        const double Noise = static_cast<double>(NoiseState >> 16) / 32768.0 - 1.0;
+        Rumbling += .025 * (Noise - Rumbling);
+        const double Progress = static_cast<double>(Index) / SampleCount;
+        const double Envelope = FMath::Min(Progress * 38.0, 1.0) * (1.0 - Progress) * (1.0 - Progress);
+        Samples[Index] = static_cast<int16>(12000.0 * Envelope * (Rumbling + .12 * Noise));
+    }
+
+    auto* Wave = NewObject<USoundWaveProcedural>(this);
+    Wave->SetSampleRate(Rate);
+    Wave->NumChannels = 1;
+    Wave->Duration = static_cast<float>(SampleCount) / Rate;
+    Wave->QueueAudio(reinterpret_cast<const uint8*>(Samples.GetData()), Samples.Num() * sizeof(int16));
+    ThunderAudio = UGameplayStatics::SpawnSound2D(this, Wave);
+}
+
 void AIslandGameMode::UpdateRainShelter()
 {
     bShelteredFromRain = false;
@@ -1007,7 +1054,9 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     DayPhase = estratos::AdvanceDayPhase(DayPhase, DeltaSeconds);
     if (!bAuditFrontier)
     {
-        Weather = estratos::EvaluateWeather(GetWorld()->GetTimeSeconds(), static_cast<uint32>(Seed));
+        const double Elapsed = GetWorld()->GetTimeSeconds();
+        Weather = estratos::EvaluateWeather(Elapsed, static_cast<uint32>(Seed));
+        UpdateThunder(Elapsed);
     }
     LightingUpdateElapsed += DeltaSeconds;
     if (LightingUpdateElapsed >= .2f)

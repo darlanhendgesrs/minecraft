@@ -32,7 +32,15 @@ void AIslandHUD::DrawHUD()
     if (!Canvas) { return; }
 
     const auto* Game = GetWorld()->GetAuthGameMode<AIslandGameMode>();
-    if (Game) { DrawNightSky(*Game); }
+    if (Game)
+    {
+        DrawNightSky(*Game);
+        const float Flash = static_cast<float>(Game->GetLightningFlash());
+        if (Flash > 0.f)
+        {
+            DrawRect(FLinearColor(.83f, .90f, 1.f, Flash), 0.f, 0.f, Canvas->ClipX, Canvas->ClipY);
+        }
+    }
     if (Game && Game->IsExplorationMapOpen())
     {
         DrawExplorationMap(*Game);
