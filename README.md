@@ -11,7 +11,7 @@ Ao clicar em Play num projeto atualizado, o jogador aparece numa ilha, anda e pu
 | ID | Entrega | Critério de aceite |
 | --- | --- | --- |
 | R01 | OK · Armazenamento de voxels | Ler e escrever por coordenada inteira, inclusive negativa. Um bloco ausente é ar. Editar um chunk não altera o conteúdo do vizinho. Ao remover o último bloco, o chunk vazio pode ser liberado. |
-| R02 | Primeira ilha no Unreal | Play exibe uma ilha pequena gerada em código, com malha e colisão por chunk. Faces entre blocos sólidos adjacentes, inclusive nas bordas, não são emitidas. |
+| R02 | Implementado, Play pendente · Primeira ilha no Unreal | Play exibe uma ilha pequena gerada em código, com malha e colisão por chunk. Faces entre blocos sólidos adjacentes, inclusive nas bordas, não são emitidas. |
 | R03 | Personagem | Andar, olhar e pular em primeira pessoa. Nascer sobre superfície segura e reaparecer ao cair. |
 | R04 | Quebrar e construir | A mira seleciona um bloco ao alcance. Quebrar remove um bloco. Posicionar preenche a célula adjacente à face e rejeita sobreposição com o jogador. A malha e a colisão são atualizadas nos chunks afetados. |
 | R05 | Inventário rápido | Quebrar adiciona material. Construir gasta uma unidade. Seleção e quantidade aparecem no HUD. |
@@ -36,4 +36,6 @@ c++ -std=c++17 -Wall -Wextra -Werror tests/voxel_world_test.cpp -o /tmp/voxel_wo
 /tmp/voxel_world_test
 ```
 
-A integração ao Unreal começa em R02.
+## R02 no Unreal 5.8
+
+Abra Estratos.uproject, aceite a compilação e pressione Play. A câmera mostra a primeira ilha. Andar e pular entram em R03. O teste voxel_faces_test.cpp cobre faces internas e fronteiras entre chunks. A compilação do editor e a colisão ainda precisam ser verificadas no Unreal.
