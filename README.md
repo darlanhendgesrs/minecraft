@@ -257,6 +257,10 @@ Todos começam pendentes. Os títulos descrevem a implementação do Estratos e 
 | F251 | Ataque corpo a corpo | Um acerto ao alcance aplica dano; atacar fora do alcance não aplica. |
 | F258 | Intervalo de ataques | Dois comandos antes do intervalo não causam dois acertos. |
 
+### Continuação do backlog
+
+Depois dos 50 itens acima, veja os [próximos 150 requisitos](docs/REQUISITOS_PROXIMOS_150.md), em 15 lotes com critérios de aceite. Esses itens estão planejados e não entram no contador de funcionalidades concluídas.
+
 ### Fluxo de implementação
 
 1. Escolher o próximo item e registrar dependências e critério de aceite.
