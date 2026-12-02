@@ -216,8 +216,8 @@ Os itens abaixo são a fila de implementação. F003 já está implementado para
 
 | ID | Entrega |
 | --- | --- |
-| F099 | Corrida |
-| F101 | Agachamento |
+| F099 | Corrida · código publicado, Play pendente |
+| F101 | Agachamento · código publicado, Play pendente |
 | F112 | Barra de nove slots |
 | F115 | Pilhas de itens |
 | F116 | Limites por pilha |
@@ -264,6 +264,10 @@ Depois dos 50 itens acima, veja os [próximos 150 requisitos](docs/REQUISITOS_PR
 ### Catálogo de blocos
 
 F022, F023 e F033: IDs do save ficam explícitos e a mesma definição em C++ reúne cor, solidez, recurso, dureza e ferramenta preferida. As cores, os tempos e os recursos dos blocos existentes foram mantidos. Testes C++ aprovados; Play no Unreal pendente.
+
+### Movimento
+
+Segure Shift e avance para correr. Segure Ctrl para agachar. O personagem anda mais devagar e a câmera baixa. Se não houver espaço acima, soltar Ctrl mantém o personagem agachado até sair do obstáculo. Com `-EstratosDebug`, filtre `event=locomotion` para ver as mudanças de estado.
 
 ### Fluxo de implementação
 

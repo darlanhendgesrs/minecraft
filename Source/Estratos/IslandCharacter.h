@@ -11,5 +11,12 @@ class AIslandCharacter : public ACharacter
 
 public:
     AIslandCharacter();
+    void BeginPlay() override;
     void Tick(float DeltaSeconds) override;
+
+private:
+    UPROPERTY() TObjectPtr<class UCameraComponent> Eyes;
+    bool bLogLocomotion = false;
+    bool bLastSprinting = false;
+    bool bLastCrouched = false;
 };
