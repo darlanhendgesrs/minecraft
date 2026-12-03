@@ -43,6 +43,19 @@ int main() {
     assert(CraftPlanks(wood, wood, planks) == 4 && wood == 0 && planks == 24);
     assert(DefinitionFor(Block::Planks).drop == Resource::Planks);
 
+    int benches = 0;
+    assert(CraftWorkbench(planks, benches) && planks == 20 && benches == 1);
+    int tooFew = 3;
+    assert(!CraftWorkbench(tooFew, benches) && tooFew == 3 && benches == 1);
+    int uses = 0;
+    rock = 1;
+    assert(!RepairTool(Tool::Pickaxe, false, uses, rock));
+    assert(!RepairTool(Tool::Hand, true, uses, rock));
+    assert(RepairTool(Tool::Pickaxe, true, uses, rock));
+    assert(uses == ToolMaxUses && rock == 0);
+    assert(!RepairTool(Tool::Pickaxe, true, uses, rock));
+    assert(DefinitionFor(Block::Workbench).drop == Resource::Workbench);
+
     std::set<std::tuple<int, int, int>> cells;
     int trunks = 0;
     VisitPlantedTree({-16, 0, 1}, [&](Cell cell, Block block) {

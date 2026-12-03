@@ -19,6 +19,8 @@ public:
     UPROPERTY() int32 Shale = 8;
     UPROPERTY() int32 Crystal = 0;
     UPROPERTY() int32 Wood = 0;
+    UPROPERTY() int32 Workbenches = 0;
+    UPROPERTY() TArray<int32> ToolUses;
     UPROPERTY() int32 Planks = 0;
     UPROPERTY() bool bHasShovel = false;
     UPROPERTY() bool bHasHoe = false;

@@ -110,6 +110,11 @@ private:
     UPROPERTY() TObjectPtr<class UPointLightComponent> BeaconLight;
     void UpdateBeacon();
     bool bInventoryOpen = false;
+    int32 WorkbenchCount = 0;
+    std::array<int32, 5> ToolUses{};
+    estratos::Tool EffectiveTool() const;
+    void WearTool();
+    bool HasWorkbenchNear(FVector Position) const;
     int32 PlankCount = 0;
     bool bHasShovel = false;
     bool bHasHoe = false;

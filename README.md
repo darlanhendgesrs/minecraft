@@ -270,7 +270,7 @@ Os itens abaixo são a fila de implementação. F003 já está implementado para
 | F143 | Combustível |
 | F144 | Refinar minério |
 | F145 | Cozinhar alimentos |
-| F164 | Durabilidade |
+| F164 | Durabilidade · ferramentas têm usos e registram desgaste no save, Play pendente |
 | F166 | Vida |
 | F167 | Fome |
 | F170 | Alimentação |
@@ -330,3 +330,10 @@ Mundos novos usam a revisão 4. A partir da ilha inicial, o terreno continua tam
 - **H** fabrica a enxada (2 madeiras + 2 rochas). Equipe com **9**, mire no topo de grama ou turfa e pressione **T** para preparar o solo.
 - **L** fabrica a picareta (1 madeira + 2 rochas). Equipe com **7** para coletar minério azul na caverna. Cristais da superfície continuam disponíveis à mão.
 - No Play, confira a produção simples e em lote, coloque e recolha tábuas, compare a pá com a mão e salve com **K** para verificar o inventário e as edições ao reabrir.
+
+
+### Bancada, durabilidade e reparo
+
+No inventário (**I**), pressione **U** para fabricar uma bancada por quatro tábuas. Selecione com **0** e coloque com o botão direito. Ferramentas novas têm 64 usos. Minerar com a ferramenta equipada ou preparar solo com a enxada consome um uso. Perto de uma bancada instalada, equipe a ferramenta e pressione **R** para restaurar os usos por uma rocha.
+
+No Play, fabrique e coloque a bancada, gaste alguns usos, pressione **R** longe e perto dela e verifique a contagem no inventário. Salve com **K** e reabra para conferir o desgaste e a bancada. Ferramentas de saves anteriores à mudança começam com todos os usos.

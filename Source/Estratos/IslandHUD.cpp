@@ -52,7 +52,7 @@ void AIslandHUD::DrawHUD()
     {
         const float Left = Canvas->ClipX * .08f;
         const float Top = Canvas->ClipY * .12f;
-        DrawRect(FLinearColor(.025f, .05f, .075f, .96f), Left, Top, Canvas->ClipX * .84f, 330.f);
+        DrawRect(FLinearColor(.025f, .05f, .075f, .96f), Left, Top, Canvas->ClipX * .84f, 380.f);
         DrawText(TEXT("Inventario e receitas | I Fechar"), FLinearColor::White, Left + 16.f, Top + 12.f);
         float Y = Top + 42.f;
         for (const FString& Row : Game->DescribeInventory())

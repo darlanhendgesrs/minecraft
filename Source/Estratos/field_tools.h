@@ -37,6 +37,22 @@ inline int CraftPlanks(int requestedBatches, int& wood, int& planks) {
     return batches;
 }
 
+constexpr int ToolMaxUses = 64;
+
+inline bool RepairTool(Tool tool, bool nearWorkbench, int& uses, int& rock) {
+    if (tool == Tool::Hand || !nearWorkbench || uses >= ToolMaxUses || rock < 1) { return false; }
+    --rock;
+    uses = ToolMaxUses;
+    return true;
+}
+
+inline bool CraftWorkbench(int& planks, int& workbenches) {
+    if (planks < 4 || workbenches == std::numeric_limits<int>::max()) { return false; }
+    planks -= 4;
+    ++workbenches;
+    return true;
+}
+
 inline bool CanTill(Block ground, Block above, Tool tool) {
     return tool == Tool::Hoe && (above == Block::Air || IsMeadowPlant(above)) &&
         (ground == Block::Grass || ground == Block::DryGrass || ground == Block::Peat);

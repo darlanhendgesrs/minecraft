@@ -99,13 +99,13 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | F131 | Nível mínimo de ferramenta · implementado, Play pendente |
 | F133 | Tabelas de recursos |
 | F136 | Fabricação no inventário · implementado, Play pendente |
-| F137 | Bancada de fabricação |
+| F137 | Bancada de fabricação · bloco fabricável usado para reparos, Play pendente |
 | F138 | Receitas por posição |
 | F139 | Receitas sem posição fixa · implementado, Play pendente |
 | F141 | Fabricação em quantidade · implementado, Play pendente |
 | F153 | Pá · implementado, Play pendente |
 | F154 | Enxada · implementado, Play pendente |
-| F165 | Reparo |
+| F165 | Reparo · restaura usos junto à bancada, Play pendente |
 
 ## Lote 13 · Survival — riscos e recuperação
 

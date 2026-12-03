@@ -74,6 +74,7 @@ const TCHAR* MaterialLabel(Block Material)
         case Block::Crystal: return TEXT("Cristal");
         case Block::Bark: return TEXT("Madeira");
         case Block::Planks: return TEXT("Tabuas");
+        case Block::Workbench: return TEXT("Bancada");
         default: return TEXT("Rocha");
     }
 }
@@ -413,6 +414,13 @@ void AIslandGameMode::LoadProgress()
         WoodCount = FMath::Max(0, Save->Wood);
         SaplingCount = FMath::Max(0, Save->Saplings);
         PlankCount = FMath::Max(0, Save->Planks);
+        WorkbenchCount = FMath::Max(0, Save->Workbenches);
+        for (int32 Index = 1; Index < static_cast<int32>(ToolUses.size()); ++Index)
+        {
+            ToolUses[Index] = Save->ToolUses.IsValidIndex(Index)
+                ? FMath::Clamp(Save->ToolUses[Index], 0, estratos::ToolMaxUses) : estratos::ToolMaxUses;
+        }
+        if (Save->Selected == static_cast<int32>(Block::Workbench)) { SelectedBlock = Block::Workbench; }
         bHasShovel = Save->bHasShovel;
         bHasHoe = Save->bHasHoe;
         if (bHasShovel && Save->Tool == static_cast<int32>(estratos::Tool::Shovel)) { EquippedTool = estratos::Tool::Shovel; }
@@ -458,6 +466,8 @@ void AIslandGameMode::SaveProgress(const FVector& Position) const
     Save->Wood = WoodCount;
     Save->Saplings = SaplingCount;
     Save->Planks = PlankCount;
+    Save->Workbenches = WorkbenchCount;
+    for (const int32 Uses : ToolUses) { Save->ToolUses.Add(Uses); }
     Save->bHasShovel = bHasShovel;
     Save->bHasHoe = bHasHoe;
     Save->bHasAxe = bHasAxe;
@@ -962,9 +972,49 @@ void AIslandGameMode::TickFrontierAudit(AIslandCharacter* Character, float Delta
     Character->AddMovementInput(FVector::ForwardVector, 1.f);
 }
 
+estratos::Tool AIslandGameMode::EffectiveTool() const
+{
+    return ToolUses[static_cast<int>(EquippedTool)] > 0 ? EquippedTool : estratos::Tool::Hand;
+}
+
+void AIslandGameMode::WearTool()
+{
+    auto& Uses = ToolUses[static_cast<int>(EquippedTool)];
+    if (EquippedTool != estratos::Tool::Hand && Uses > 0)
+    {
+        --Uses;
+        if (Uses == 0 && GEngine)
+        {
+            GEngine->AddOnScreenDebugMessage(8, 3.f, FColor::Yellow, TEXT("Ferramenta gasta. Use R junto a uma bancada."));
+        }
+    }
+}
+
+bool AIslandGameMode::HasWorkbenchNear(FVector Position) const
+{
+    const Cell Feet = CellAt(Position);
+    constexpr double Radius = 250.0;
+    for (int Z = -3; Z <= 3; ++Z)
+    {
+        for (int Y = -3; Y <= 3; ++Y)
+        {
+            for (int X = -3; X <= 3; ++X)
+            {
+                const Cell Target{Feet.x + X, Feet.y + Y, Feet.z + Z};
+                if (Voxels.Get(Target) == Block::Workbench &&
+                    FVector::DistSquared(Position, (ToVector(Target) + FVector(.5)) * CellSize) <= Radius * Radius)
+                {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
 TArray<FString> AIslandGameMode::DescribeInventory() const
 {
-    const TCHAR* Detail = SelectedBlock == Block::Planks ? TEXT("Bloco de construcao fabricado") : SelectedBlock == Block::Crystal ? TEXT("Material de sinal; picareta acelera a coleta") :
+    const TCHAR* Detail = SelectedBlock == Block::Workbench ? TEXT("Estacao de reparo") : SelectedBlock == Block::Planks ? TEXT("Bloco de construcao fabricado") : SelectedBlock == Block::Crystal ? TEXT("Material de sinal; picareta acelera a coleta") :
         SelectedBlock == Block::Bark ? TEXT("Material de ferramentas; machado acelera a coleta") :
         TEXT("Material de construcao; picareta acelera a coleta");
     return {
@@ -978,6 +1028,9 @@ TArray<FString> AIslandGameMode::DescribeInventory() const
         FString::Printf(TEXT("B Pa | 1 madeira + 1 rocha | %s"), bHasShovel ? TEXT("fabricada") : TEXT("a fabricar")),
         FString::Printf(TEXT("H Enxada | 2 madeiras + 2 rochas | %s | T prepara solo"), bHasHoe ? TEXT("fabricada") : TEXT("a fabricar")),
         FString::Printf(TEXT("4 Tabuas: %d | P fabrica 4 por madeira | Shift+P fabrica o maximo"), PlankCount),
+        FString::Printf(TEXT("0 Bancada: %d | U fabrica por 4 tabuas"), WorkbenchCount),
+        FString::Printf(TEXT("Usos: %d | R repara junto a bancada por 1 rocha"),
+            ToolUses[static_cast<int>(EquippedTool)]),
         FString::Printf(TEXT("Selecionado: %s | %s"), MaterialLabel(SelectedBlock), Detail)
     };
 }
@@ -993,13 +1046,19 @@ void AIslandGameMode::UpdateInventoryControls(APlayerController& Player)
     if (Player.WasInputKeyJustPressed(EKeys::Two)) { SelectedBlock = Block::Crystal; }
     if (Player.WasInputKeyJustPressed(EKeys::Three)) { SelectedBlock = Block::Bark; }
     if (Player.WasInputKeyJustPressed(EKeys::Four)) { SelectedBlock = Block::Planks; }
+    if (Player.WasInputKeyJustPressed(EKeys::Zero)) { SelectedBlock = Block::Workbench; }
     const int32 Scroll = int32(Player.WasInputKeyJustPressed(EKeys::MouseScrollUp)) -
         int32(Player.WasInputKeyJustPressed(EKeys::MouseScrollDown));
     if (Scroll != 0)
     {
-        constexpr Block Slots[] = {Block::Shale, Block::Crystal, Block::Bark, Block::Planks};
-        const int32 Selected = SelectedBlock == Block::Shale ? 0 : (SelectedBlock == Block::Crystal ? 1 : (SelectedBlock == Block::Bark ? 2 : 3));
-        SelectedBlock = Slots[(Selected + Scroll + 4) % 4];
+        constexpr Block Slots[] = {Block::Shale, Block::Crystal, Block::Bark, Block::Planks, Block::Workbench};
+        constexpr int32 SlotCount = UE_ARRAY_COUNT(Slots);
+        int32 Selected = 0;
+        for (int32 Index = 0; Index < SlotCount; ++Index)
+        {
+            if (Slots[Index] == SelectedBlock) { Selected = Index; break; }
+        }
+        SelectedBlock = Slots[(Selected + Scroll + SlotCount) % SlotCount];
     }
 
     using estratos::Tool;
@@ -1013,7 +1072,11 @@ void AIslandGameMode::UpdateInventoryControls(APlayerController& Player)
     {
         if (!Player.WasInputKeyJustPressed(Key)) { return; }
         const bool bCrafted = estratos::CraftTool(Item, Owned, WoodCount, ShaleCount);
-        if (bCrafted) { EquippedTool = Item; }
+        if (bCrafted)
+        {
+            EquippedTool = Item;
+            ToolUses[static_cast<int>(Item)] = estratos::ToolMaxUses;
+        }
         ESTRATOS_DEBUG(TEXT("event=tool_craft item=%s success=%d wood=%d rock=%d"),
             ToolLabel(Item), bCrafted, WoodCount, ShaleCount);
         if (GEngine && !bCrafted)
@@ -1032,6 +1095,24 @@ void AIslandGameMode::UpdateInventoryControls(APlayerController& Player)
         const bool bBatch = Player.IsInputKeyDown(EKeys::LeftShift) || Player.IsInputKeyDown(EKeys::RightShift);
         const int Crafted = estratos::CraftPlanks(bBatch ? WoodCount : 1, WoodCount, PlankCount);
         ESTRATOS_DEBUG(TEXT("event=plank_craft batches=%d planks=%d"), Crafted, PlankCount);
+    }
+    if (bInventoryOpen && Player.WasInputKeyJustPressed(EKeys::U))
+    {
+        const bool bCrafted = estratos::CraftWorkbench(PlankCount, WorkbenchCount);
+        if (bCrafted) { SelectedBlock = Block::Workbench; }
+        ESTRATOS_DEBUG(TEXT("event=workbench_craft success=%d"), bCrafted);
+    }
+    if (Player.WasInputKeyJustPressed(EKeys::R) && Player.GetPawn())
+    {
+        const bool bRepaired = estratos::RepairTool(EquippedTool,
+            HasWorkbenchNear(Player.GetPawn()->GetActorLocation()),
+            ToolUses[static_cast<int>(EquippedTool)], ShaleCount);
+        if (bRepaired) { MiningBlock = Block::Air; }
+        if (GEngine)
+        {
+            GEngine->AddOnScreenDebugMessage(8, 2.f, bRepaired ? FColor::Green : FColor::Yellow,
+                bRepaired ? TEXT("Ferramenta reparada.") : TEXT("Equipe uma ferramenta gasta e leve 1 rocha a bancada."));
+        }
     }
     if (Before != EquippedTool)
     {
@@ -1104,7 +1185,8 @@ void AIslandGameMode::UpdateSaplings(const AIslandCharacter& Character, float De
 bool AIslandGameMode::ContinueMining(Cell Position, Block Material, float DeltaSeconds)
 {
     if (Material == Block::Air) { MiningBlock = Block::Air; return false; }
-    if (!estratos::CanMine(Material, EquippedTool))
+    const auto Tool = EffectiveTool();
+    if (!estratos::CanMine(Material, Tool))
     {
         MiningBlock = Block::Air;
         if (GEngine)
@@ -1120,10 +1202,10 @@ bool AIslandGameMode::ContinueMining(Cell Position, Block Material, float DeltaS
         MiningTarget = Target;
         MiningElapsed = 0.f;
         ESTRATOS_DEBUG(TEXT("event=mining_start target=%s tool=%d seconds=%.2f"),
-            *Target.ToString(), static_cast<int32>(EquippedTool), estratos::MiningSeconds(Material, EquippedTool));
+            *Target.ToString(), static_cast<int32>(Tool), estratos::MiningSeconds(Material, Tool));
     }
     MiningElapsed += DeltaSeconds;
-    const double Required = estratos::MiningSeconds(Material, EquippedTool);
+    const double Required = estratos::MiningSeconds(Material, Tool);
     if (MiningElapsed < Required)
     {
         if (GEngine)
@@ -1280,10 +1362,11 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     if (bTill)
     {
         const Cell Above{Position.x, Position.y, Position.z + 1};
-        if (Hit.ImpactNormal.Z > .5 && estratos::CanTill(Voxels.Get(Position), Voxels.Get(Above), EquippedTool))
+        if (Hit.ImpactNormal.Z > .5 && estratos::CanTill(Voxels.Get(Position), Voxels.Get(Above), EffectiveTool()))
         {
             if (estratos::IsMeadowPlant(Voxels.Get(Above))) { WriteBlock(Above, Block::Air); }
             WriteBlock(Position, Block::TilledSoil);
+            WearTool();
             RefreshColumn(Above, Position.z);
         }
         return;
@@ -1296,6 +1379,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         if (!ContinueMining(Position, Removed, DeltaSeconds)) { return; }
         if (WriteBlock(Position, Block::Air))
         {
+            if (EffectiveTool() != estratos::Tool::Hand) { WearTool(); }
             using estratos::Resource;
             const auto Drop = estratos::BlockDrop(Removed, Position, static_cast<uint32>(Seed));
             switch (Drop)
@@ -1304,6 +1388,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
                 case Resource::Crystal: ++CrystalCount; break;
                 case Resource::Wood: ++WoodCount; break;
                 case Resource::Sapling: ++SaplingCount; break;
+                case Resource::Workbench: ++WorkbenchCount; break;
                 case Resource::Planks: ++PlankCount; break;
                 case Resource::None: break;
             }
@@ -1333,7 +1418,8 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     }
     const FVector Min = ToVector(Position) * CellSize;
     const FBox NewBlock(Min, Min + FVector(CellSize));
-    int32& Supply = SelectedBlock == Block::Crystal ? CrystalCount :
+    int32& Supply = SelectedBlock == Block::Workbench ? WorkbenchCount :
+        SelectedBlock == Block::Crystal ? CrystalCount :
         (SelectedBlock == Block::Bark ? WoodCount : (SelectedBlock == Block::Planks ? PlankCount : ShaleCount));
     const bool bOccupied = estratos::DefinitionFor(Voxels.Get(Position)).solid;
     const bool bOverlapsPlayer = NewBlock.Intersect(Character->GetCapsuleComponent()->Bounds.GetBox());
