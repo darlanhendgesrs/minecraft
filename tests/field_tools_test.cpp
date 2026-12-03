@@ -21,6 +21,28 @@ int main() {
     assert(MiningSeconds(Block::CrystalOre, Tool::Pickaxe) < MiningSeconds(Block::CrystalOre, Tool::Axe));
     assert(MiningSeconds(Block::Slate, Tool::Axe) == MiningSeconds(Block::Slate, Tool::Hand));
 
+    wood = 4;
+    rock = 3;
+    bool shovel = false;
+    bool hoe = false;
+    assert(CraftTool(Tool::Shovel, shovel, wood, rock));
+    assert(CraftTool(Tool::Hoe, hoe, wood, rock));
+    assert(wood == 1 && rock == 0);
+    assert(MiningSeconds(Block::Sand, Tool::Shovel) < MiningSeconds(Block::Sand, Tool::Hand));
+    assert(CanTill(Block::Grass, Block::MeadowTuft, Tool::Hoe));
+    assert(!CanTill(Block::Grass, Block::Water, Tool::Hoe));
+    assert(!CanTill(Block::Grass, Block::Air, Tool::Shovel));
+    assert(!CanMine(Block::CrystalOre, Tool::Hand));
+    assert(CanMine(Block::CrystalOre, Tool::Pickaxe));
+    assert(CanMine(Block::Crystal, Tool::Hand));
+    int planks = 0;
+    assert(CraftPlanks(10, wood, planks) == 1 && wood == 0 && planks == 4);
+    assert(CraftPlanks(1, wood, planks) == 0 && planks == 4);
+    wood = 5;
+    assert(CraftPlanks(1, wood, planks) == 1 && wood == 4 && planks == 8);
+    assert(CraftPlanks(wood, wood, planks) == 4 && wood == 0 && planks == 24);
+    assert(DefinitionFor(Block::Planks).drop == Resource::Planks);
+
     std::set<std::tuple<int, int, int>> cells;
     int trunks = 0;
     VisitPlantedTree({-16, 0, 1}, [&](Cell cell, Block block) {

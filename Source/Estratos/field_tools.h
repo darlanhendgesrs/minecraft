@@ -2,18 +2,44 @@
 
 #include "voxel_world.h"
 
+#include <algorithm>
+#include <limits>
+
 namespace estratos {
 
-inline bool CraftTool(Tool tool, bool& owned, int& wood, int& rock) {
-    const int woodCost = tool == Tool::Axe ? 2 : 1;
-    const int rockCost = tool == Tool::Axe ? 1 : 2;
-    if (tool == Tool::Hand || owned || wood < woodCost || rock < rockCost) {
-        return false;
+struct ToolCost { int wood; int rock; };
+
+constexpr ToolCost CostOf(Tool tool) {
+    switch (tool) {
+        case Tool::Axe: return {2, 1};
+        case Tool::Pickaxe: return {1, 2};
+        case Tool::Shovel: return {1, 1};
+        case Tool::Hoe: return {2, 2};
+        default: return {0, 0};
     }
-    wood -= woodCost;
-    rock -= rockCost;
+}
+
+inline bool CraftTool(Tool tool, bool& owned, int& wood, int& rock) {
+    const auto cost = CostOf(tool);
+    if (cost.wood == 0 || owned || wood < cost.wood || rock < cost.rock) { return false; }
+    wood -= cost.wood;
+    rock -= cost.rock;
     owned = true;
     return true;
+}
+
+inline int CraftPlanks(int requestedBatches, int& wood, int& planks) {
+    constexpr int yield = 4;
+    const int capacity = (std::numeric_limits<int>::max() - planks) / yield;
+    const int batches = std::max(0, std::min({requestedBatches, wood, capacity}));
+    wood -= batches;
+    planks += batches * yield;
+    return batches;
+}
+
+inline bool CanTill(Block ground, Block above, Tool tool) {
+    return tool == Tool::Hoe && (above == Block::Air || IsMeadowPlant(above)) &&
+        (ground == Block::Grass || ground == Block::DryGrass || ground == Block::Peat);
 }
 
 template <typename Visitor>

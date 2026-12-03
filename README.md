@@ -120,7 +120,7 @@ F007: pré-geração em segundo plano implementada; Play confirmado, captura do 
 - R10 · Regiões na expansão: Play aprovado. Um mundo novo tem campo verde a partir de X=24, crista rochosa a partir de X=48 e platô com mais cristais a partir de X=80. A faixa central sobe em degraus de um bloco. Os testes cobrem as três regiões e a geração fora de ordem.
 - Saves existentes mantêm a revisão original do terreno. Para ver as três regiões, inicie sem o slot local `EstratosV1`. Se quiser preservar seu mundo atual, mova o save para uma pasta de backup antes desse teste.
 - R14 · Dia e noite e salvamento do horário: Play aprovado. F081 e F082 aceitos. Um dia dura quatro minutos. O sol cruza o céu e a iluminação muda com o horário. K salva a fase do dia junto com o mundo; saves antigos começam de manhã.
-- R13 · Caverna e minério: acesso à caverna e mineração de cristais confirmados por Darlan no Play. Em um mundo novo, siga a leste até o platô e procure a descida ao lado da faixa central (entrada X=89, Y=3–5). A galeria tem minério azul nas paredes; quebrá-lo adiciona cristal ao inventário.
+- R13 · Caverna e minério: acesso à caverna e mineração de cristais confirmados por Darlan no Play. Em um mundo novo, siga a leste até o platô e procure a descida ao lado da faixa central (entrada X=89, Y=3–5). A galeria tem minério azul nas paredes. Fabrique uma picareta com L e use-a para extrair cristal do minério.
 - A caverna pertence à revisão 3 do terreno. Saves das revisões 1 e 2 mantêm a geometria anterior.
 
 **Entrega de relevo e céu (revisão 5).** Mundos novos ganham planícies a leste em X=112, colinas em X=144 e montanhas em X=208. As transições têm desníveis de até um bloco nas rotas pelo relevo. Abaixo de Z=-3 há uma camada de ardósia com depósitos de cristal mais frequentes em profundidade. Nuvens se deslocam sobre a área explorada. Mundos existentes mantêm sua revisão.
@@ -322,3 +322,11 @@ Mundos novos usam a revisão 4. A partir da ilha inicial, o terreno continua tam
 - Quedas acima de quatro blocos causam dano ao tocar o chão. Em áreas altas, 15 segundos exposto à neve forte começam a causar dano por frio. Abrigo e tempo seco reduzem a exposição.
 - A morte interrompe a movimentação. Após um segundo, o personagem volta ao ponto inicial com vida e ar cheios e mantém o inventário. Vida, ar e exposição são estados da sessão.
 - No Play, valide a natação e o mergulho no lago em X=320, a recuperação de ar na superfície, o dano por queda em chão seco, o frio durante a neve e o retorno ao ponto inicial.
+
+### Pacote de fabricação e ferramentas
+
+- Abra o inventário com **I**. **P** transforma uma madeira em quatro tábuas. **Shift+P** usa toda a madeira disponível. Selecione tábuas com **4** e coloque com o botão direito. Minere as tábuas para recuperá-las.
+- **B** fabrica a pá (1 madeira + 1 rocha). Equipe com **8** para escavar areia e neve mais rápido.
+- **H** fabrica a enxada (2 madeiras + 2 rochas). Equipe com **9**, mire no topo de grama ou turfa e pressione **T** para preparar o solo.
+- **L** fabrica a picareta (1 madeira + 2 rochas). Equipe com **7** para coletar minério azul na caverna. Cristais da superfície continuam disponíveis à mão.
+- No Play, confira a produção simples e em lote, coloque e recolha tábuas, compare a pá com a mão e salve com **K** para verificar o inventário e as edições ao reabrir.

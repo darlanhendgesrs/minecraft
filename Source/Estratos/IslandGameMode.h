@@ -110,6 +110,9 @@ private:
     UPROPERTY() TObjectPtr<class UPointLightComponent> BeaconLight;
     void UpdateBeacon();
     bool bInventoryOpen = false;
+    int32 PlankCount = 0;
+    bool bHasShovel = false;
+    bool bHasHoe = false;
     bool bHasAxe = false;
     bool bHasPickaxe = false;
     estratos::Tool EquippedTool = estratos::Tool::Hand;

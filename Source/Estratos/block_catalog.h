@@ -8,11 +8,11 @@ namespace estratos {
 
 enum class Block : std::uint8_t {
     Air = 0, Shale = 1, Crystal = 2, Bark = 3, Leaves = 4,
-    Grass = 5, Slate = 6, CrystalOre = 7, PaleBark = 8, NeedleLeaves = 9, MeadowTuft = 10, MeadowFlower = 11, Water = 12, Sand = 13, DryGrass = 14, Peat = 15, DesertPlant = 16, SwampFungus = 17, Snow = 18
+    Grass = 5, Slate = 6, CrystalOre = 7, PaleBark = 8, NeedleLeaves = 9, MeadowTuft = 10, MeadowFlower = 11, Water = 12, Sand = 13, DryGrass = 14, Peat = 15, DesertPlant = 16, SwampFungus = 17, Snow = 18, TilledSoil = 19, Planks = 20
 };
 
-enum class Tool : int { Hand, Axe, Pickaxe };
-enum class Resource { None, Rock, Crystal, Wood, Sapling };
+enum class Tool : int { Hand, Axe, Pickaxe, Shovel, Hoe };
+enum class Resource { None, Rock, Crystal, Wood, Sapling, Planks };
 
 struct BlockDefinition {
     Block id;
@@ -25,7 +25,7 @@ struct BlockDefinition {
     std::array<float, 3> color;
 };
 
-inline constexpr std::array<BlockDefinition, 19> BlockCatalog{{
+inline constexpr std::array<BlockDefinition, 21> BlockCatalog{{
     {Block::Air,        false, Resource::None,    1, 0.0,  Tool::Hand,    0.0,  {0, 0, 0}},
     {Block::Shale,      true,  Resource::Rock,    1, 1.1,  Tool::Pickaxe, .35,  {.28f, .52f, .34f}},
     {Block::Crystal,    true,  Resource::Crystal, 1, 1.65, Tool::Pickaxe, .55,  {.16f, .75f, .95f}},
@@ -39,12 +39,14 @@ inline constexpr std::array<BlockDefinition, 19> BlockCatalog{{
     {Block::MeadowTuft,  false, Resource::None, 1, 0.0, Tool::Hand, 0.0, {.22f, .58f, .10f}},
     {Block::MeadowFlower,false, Resource::None, 1, 0.0, Tool::Hand, 0.0, {.97f, .50f, .71f}},
     {Block::Water,      false, Resource::None, 1, 0.0, Tool::Hand, 0.0, {.045f, .32f, .67f}},
-    {Block::Sand,       true,  Resource::Rock, 1, .40, Tool::Hand, .40, {.83f, .65f, .37f}},
+    {Block::Sand,       true,  Resource::Rock, 1, .40, Tool::Shovel, .14, {.83f, .65f, .37f}},
     {Block::DryGrass,   true,  Resource::Rock, 1, .45, Tool::Hand, .45, {.64f, .53f, .23f}},
     {Block::Peat,       true,  Resource::Rock, 1, .45, Tool::Hand, .45, {.21f, .29f, .16f}},
     {Block::DesertPlant,false, Resource::None, 1, 0.0, Tool::Hand, 0.0, {.17f, .43f, .25f}},
     {Block::SwampFungus,false, Resource::None, 1, 0.0, Tool::Hand, 0.0, {.88f, .35f, .19f}},
-    {Block::Snow,       true,  Resource::None, 1, .30, Tool::Hand, .30, {.86f, .92f, .98f}}
+    {Block::Snow,       true,  Resource::None, 1, .30, Tool::Shovel, .14, {.86f, .92f, .98f}},
+    {Block::TilledSoil, true, Resource::Rock, 1, .40, Tool::Shovel, .16, {.34f, .21f, .12f}},
+    {Block::Planks, true, Resource::Planks, 1, .85, Tool::Axe, .30, {.66f, .44f, .24f}}
 }};
 
 constexpr bool IsMeadowPlant(Block block) {
@@ -65,6 +67,10 @@ constexpr bool IsKnownBlock(int id) {
 
 constexpr const BlockDefinition& DefinitionFor(Block block) {
     return BlockCatalog[IsKnownBlock(static_cast<int>(block)) ? static_cast<std::size_t>(block) : 0];
+}
+
+constexpr bool CanMine(Block block, Tool tool) {
+    return block != Block::CrystalOre || tool == Tool::Pickaxe;
 }
 
 constexpr double MiningSeconds(Block block, Tool tool) {
