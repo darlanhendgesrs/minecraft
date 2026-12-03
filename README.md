@@ -377,3 +377,10 @@ Pressione **N** até selecionar **Acampamento** e siga a indicação do HUD até
 ### Galeria abandonada
 
 Mundos da revisão 16 têm uma galeria atrás da caverna, com piso de ardósia, apoios de madeira e duas salas laterais. Use **N** para encontrar a entrada da caverna em **X=89, Y=4**, desça e siga a leste pelo corredor até **X=133**. Há minério azul nas salas perto de **X=116** e **X=129**. Leve uma picareta. Saves anteriores preservam a caverna original.
+
+
+### Relógio, mapa e suprimentos da galeria
+
+O relógio do HUD acompanha o ciclo do mundo. Em mundos da revisão 16 ou posterior, pressione **N** até selecionar **Galeria**. O ponto aparece no mapa (**M**) enquanto estiver selecionado ou após você visitar o chunk.
+
+Na revisão 17, a segunda sala tem um baú de suprimentos em **X=131, Y=7**. Mire nele e pressione **E** para recolher dois cristais e quatro bagas. Pressione **K** para salvar os itens e o baú aberto. Saves anteriores preservam a geração original.

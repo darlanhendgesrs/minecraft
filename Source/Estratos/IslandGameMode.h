@@ -10,7 +10,7 @@
 #include "voxel_faces.h"
 #include "IslandGameMode.generated.h"
 
-enum class ExplorationWaypoint { Post, Cave, Camp };
+enum class ExplorationWaypoint { Post, Cave, Camp, Gallery };
 
 UCLASS()
 class AIslandGameMode : public AGameModeBase
@@ -27,6 +27,8 @@ public:
     FIntPoint GetPlayerMapColumn() const { return PlayerMapColumn; }
     bool HasCaveWaypoint() const { return TerrainRevision >= 3; }
     bool HasCampWaypoint() const { return TerrainRevision >= estratos::CampTerrainRevision; }
+    bool HasGalleryWaypoint() const { return TerrainRevision >= estratos::GalleryTerrainRevision; }
+    int GetClockMinutes() const { return estratos::ClockMinutes(DayPhase); }
     ExplorationWaypoint GetWaypoint() const { return Waypoint; }
     FIntPoint GetCampWaypointBlock() const;
 

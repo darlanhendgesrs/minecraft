@@ -48,4 +48,7 @@ int main() {
     assert(LightningFlash(.12) == 0.0);
     assert(LightningFlash(.16) > 0.0);
     assert(LightningFlash(.85) == 0.0);
+    assert(ClockMinutes(.25) == 360);
+    assert(ClockMinutes(.75) == 1080);
+    assert(ClockMinutes(1.0) == 0);
 }

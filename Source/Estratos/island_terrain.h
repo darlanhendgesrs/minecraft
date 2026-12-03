@@ -82,7 +82,9 @@ constexpr int SnowTerrainRevision = 13;
 constexpr int VariedGroveTerrainRevision = 14;
 constexpr int CampTerrainRevision = 15;
 constexpr int GalleryTerrainRevision = 16;
-constexpr int CurrentTerrainRevision = GalleryTerrainRevision;
+constexpr int GallerySuppliesTerrainRevision = 17;
+constexpr int CurrentTerrainRevision = GallerySuppliesTerrainRevision;
+constexpr Cell GalleryCache{131, 7, -1};
 
 inline int SupportedTerrainRevision(int revision) {
     return revision >= LegacyTerrainRevision && revision <= CurrentTerrainRevision
@@ -386,6 +388,11 @@ void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor v
             for (int z = bottom; z <= top; ++z) {
                 const bool caves = revision >= CaveTerrainRevision;
                 const bool gallery = revision >= GalleryTerrainRevision;
+                if (revision >= GallerySuppliesTerrainRevision && x == GalleryCache.x &&
+                    y == GalleryCache.y && z == GalleryCache.z) {
+                    visit(GalleryCache, Block::SupplyCache);
+                    continue;
+                }
                 if ((caves && IsCaveAir(x, y, z)) || (gallery && IsAbandonedGalleryAir(x, y, z))) { continue; }
                 if (gallery) {
                     const Block fixture = AbandonedGalleryFixture(x, y, z);

@@ -186,11 +186,11 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 
 | ID | Entrega |
 | --- | --- |
-| F373 | Relógio |
-| F374 | Mapa de ponto de interesse |
-| F376 | Contêiner com saque |
+| F373 | Relógio · hora no HUD, Play pendente |
+| F374 | Mapa de ponto de interesse · marcador da galeria no mapa, Play pendente |
+| F376 | Contêiner com saque · baú de suprimentos na galeria, Play pendente |
 | F379 | Recursos raros |
-| F380 | Marcos de exploração |
+| F380 | Marcos de exploração · galeria como destino da bússola, Play pendente |
 | F351 | Embarcação simples |
 | F359 | Planador |
 | F381 | Música ambiente |

@@ -12,6 +12,11 @@ inline double NormalizeDayPhase(double phase) {
     return std::isfinite(phase) ? phase - std::floor(phase) : InitialDayPhase;
 }
 
+inline int ClockMinutes(double phase) {
+    // The sun rises at phase .25, corresponding to 06:00.
+    return static_cast<int>(NormalizeDayPhase(phase) * 1440.0);
+}
+
 inline double AdvanceDayPhase(double phase, double elapsedSeconds) {
     return NormalizeDayPhase(phase + elapsedSeconds / DayDurationSeconds);
 }

@@ -16,6 +16,7 @@ namespace
 constexpr double BlockSize = 100.0;
 const FIntPoint PostBlock(19, 0);
 const FIntPoint CaveBlock(89, 4);
+const FIntPoint GalleryBlock(116, 4);
 
 const TCHAR* CompassHeading(double Yaw)
 {
@@ -181,6 +182,11 @@ void AIslandHUD::DrawNavigation(const AIslandGameMode& Game)
         Target = Game.GetCampWaypointBlock();
         TargetName = TEXT("Acampamento");
     }
+    else if (Selected == ExplorationWaypoint::Gallery)
+    {
+        Target = GalleryBlock;
+        TargetName = TEXT("Galeria");
+    }
     const FVector Direction((Target.X + .5) * BlockSize - Position.X,
         (Target.Y + .5) * BlockSize - Position.Y, 0.0);
     const double Distance = Direction.Size();
@@ -198,7 +204,9 @@ void AIslandHUD::DrawNavigation(const AIslandGameMode& Game)
     DrawRect(FLinearColor(.025f, .05f, .075f, .9f), 12.f, top, FMath::Min(430.f, static_cast<float>(Canvas->ClipX) - 24.f), 80.f);
     DrawText(Header, FLinearColor::White, 20.f, top + 8.f);
     DrawText(Waypoint, FLinearColor(1.f, .77f, .24f), 20.f, top + 31.f);
-    DrawText(Game.HasCaveWaypoint() ? TEXT("M Mapa  |  N Alternar destino") : TEXT("M Mapa"),
+    const int Clock = Game.GetClockMinutes();
+    DrawText(FString::Printf(TEXT("%02d:%02d  |  %s"), Clock / 60, Clock % 60,
+        Game.HasCaveWaypoint() ? TEXT("M Mapa  |  N Alternar destino") : TEXT("M Mapa")),
         FLinearColor::White, 20.f, top + 54.f);
 }
 
@@ -225,6 +233,9 @@ void AIslandHUD::DrawExplorationMap(const AIslandGameMode& Game)
     };
     const FIntPoint Post = WaypointColumn(PostBlock);
     const FIntPoint Cave = WaypointColumn(CaveBlock);
+    const FIntPoint Gallery = WaypointColumn(GalleryBlock);
+    const bool bShowGallery = Game.HasGalleryWaypoint() &&
+        (Game.GetWaypoint() == ExplorationWaypoint::Gallery || Explored.Contains(Gallery) || Player == Gallery);
     const FIntPoint Camp = WaypointColumn(Game.GetCampWaypointBlock());
     const bool bShowCamp = Game.HasCampWaypoint() &&
         (Game.GetWaypoint() == ExplorationWaypoint::Camp || Explored.Contains(Camp) || Player == Camp);
@@ -232,6 +243,7 @@ void AIslandHUD::DrawExplorationMap(const AIslandGameMode& Game)
     Maximum.X = FMath::Max(Maximum.X, Game.HasCaveWaypoint() ? Cave.X : Post.X);
     Maximum.Y = FMath::Max(Maximum.Y, Post.Y);
     Minimum.Y = FMath::Min(Minimum.Y, Post.Y);
+    if (bShowGallery) { Maximum.X = FMath::Max(Maximum.X, Gallery.X); }
     if (bShowCamp)
     {
         Maximum.X = FMath::Max(Maximum.X, Camp.X);
@@ -276,6 +288,7 @@ void AIslandHUD::DrawExplorationMap(const AIslandGameMode& Game)
     };
     DrawWaypoint(Post, TEXT("Posto"));
     if (Game.HasCaveWaypoint()) { DrawWaypoint(Cave, TEXT("Caverna")); }
+    if (bShowGallery) { DrawWaypoint(Gallery, TEXT("Galeria")); }
     if (bShowCamp) { DrawWaypoint(Camp, TEXT("Acampamento")); }
 
     const auto PlayerTile = TilePosition(Player);

@@ -269,4 +269,7 @@ int main() {
     assert(gallery.Get({116, 9, 0}) == Block::CrystalOre);
     assert(gallery.Get({129, 9, 0}) == Block::CrystalOre);
     assert(DefinitionFor(generate(112, 0, CampTerrainRevision).Get({116, 8, 0})).solid);
+    assert(gallery.Get(GalleryCache) == Block::Air);
+    assert(generate(128, 0, GallerySuppliesTerrainRevision).Get(GalleryCache) == Block::SupplyCache);
+    assert(DefinitionFor(generate(128, 0, GallerySuppliesTerrainRevision).Get({131,7,-2})).solid);
 }

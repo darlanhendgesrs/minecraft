@@ -1459,9 +1459,13 @@ void AIslandGameMode::Tick(float DeltaSeconds)
             case ExplorationWaypoint::Cave:
                 Waypoint = HasCampWaypoint() ? ExplorationWaypoint::Camp : ExplorationWaypoint::Post;
                 break;
-            case ExplorationWaypoint::Camp: Waypoint = ExplorationWaypoint::Post; break;
+            case ExplorationWaypoint::Camp:
+                Waypoint = HasGalleryWaypoint() ? ExplorationWaypoint::Gallery : ExplorationWaypoint::Post;
+                break;
+            case ExplorationWaypoint::Gallery: Waypoint = ExplorationWaypoint::Post; break;
         }
         ESTRATOS_DEBUG(TEXT("event=waypoint target=%s"), Waypoint == ExplorationWaypoint::Camp ? TEXT("camp") :
+            Waypoint == ExplorationWaypoint::Gallery ? TEXT("gallery") :
             Waypoint == ExplorationWaypoint::Cave ? TEXT("cave") : TEXT("post"));
     }
     UpdateFrontierPrefetch();
@@ -1531,7 +1535,8 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     const bool bCereal = Player->WasInputKeyJustPressed(EKeys::X);
     const bool bCompost = Player->WasInputKeyJustPressed(EKeys::Q);
     const bool bCrop = bRoot || bCereal || bCompost || Player->WasInputKeyJustPressed(EKeys::Y);
-    if (!bRemove && !bPlace && !bPlant && !bTill && !bCrop) { return; }
+    const bool bOpen = Player->WasInputKeyJustPressed(EKeys::E);
+    if (!bRemove && !bPlace && !bPlant && !bTill && !bCrop && !bOpen) { return; }
 
     FVector Eye;
     FRotator View;
@@ -1546,6 +1551,27 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         {
             ESTRATOS_DEBUG(TEXT("event=voxel_action action=%s result=no_target"),
                 bRemove ? TEXT("remove") : bPlant ? TEXT("plant") : TEXT("place"));
+        }
+        return;
+    }
+    if (bOpen)
+    {
+        const Cell Cache = CellAt(Hit.ImpactPoint - Hit.ImpactNormal);
+        constexpr int LootCrystals = 2;
+        constexpr int LootBerries = 4;
+        if (Voxels.Get(Cache) == Block::SupplyCache &&
+            CrystalCount <= TNumericLimits<int32>::Max() - LootCrystals &&
+            BerryCount <= TNumericLimits<int32>::Max() - LootBerries &&
+            WriteBlock(Cache, Block::Air))
+        {
+            CrystalCount += LootCrystals;
+            BerryCount += LootBerries;
+            RefreshCell(Cache);
+            ESTRATOS_DEBUG(TEXT("event=gallery_cache_open crystals=%d berries=%d"), CrystalCount, BerryCount);
+            if (GEngine)
+            {
+                GEngine->AddOnScreenDebugMessage(8, 3.f, FColor::Green, TEXT("Suprimentos: 2 cristais e 4 bagas."));
+            }
         }
         return;
     }
@@ -1581,6 +1607,12 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     if (bRemove)
     {
         const Block Removed = Voxels.Get(Position);
+        if (Removed == Block::SupplyCache)
+        {
+            MiningBlock = Block::Air;
+            if (GEngine) { GEngine->AddOnScreenDebugMessage(7, .2f, FColor::Yellow, TEXT("E abre o bau de suprimentos.")); }
+            return;
+        }
         // Keep the respawn surface available after terrain edits.
         if (Position.x == 0 && Position.y == 0 && Position.z == 1) { return; }
         if (!ContinueMining(Position, Removed, DeltaSeconds)) { return; }
