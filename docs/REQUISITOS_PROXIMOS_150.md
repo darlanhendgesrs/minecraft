@@ -171,7 +171,7 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 
 | ID | Entrega |
 | --- | --- |
-| F286 | Assentamentos |
+| F286 | Assentamentos · duas casas e praça ligadas por caminho, Play pendente |
 | F289 | Galerias abandonadas · galeria conectada a duas salas, Play pendente |
 | F290 | Salas subterrâneas · galeria conectada a duas salas, Play pendente |
 | F298 | Conjuntos subterrâneos · galeria conectada a duas salas, Play pendente |

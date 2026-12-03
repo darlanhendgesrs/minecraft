@@ -83,7 +83,8 @@ constexpr int VariedGroveTerrainRevision = 14;
 constexpr int CampTerrainRevision = 15;
 constexpr int GalleryTerrainRevision = 16;
 constexpr int GallerySuppliesTerrainRevision = 17;
-constexpr int CurrentTerrainRevision = GallerySuppliesTerrainRevision;
+constexpr int SettlementTerrainRevision = 18;
+constexpr int CurrentTerrainRevision = SettlementTerrainRevision;
 constexpr Cell GalleryCache{131, 7, -1};
 
 inline int SupportedTerrainRevision(int revision) {
@@ -355,6 +356,35 @@ void VisitExplorationCamp(int originX, int originY, std::uint32_t seed, Visitor&
     }
 }
 
+// Each lot owns its footprint, so it can be streamed independently.
+template <typename Visitor>
+void VisitFieldSettlement(int originX, int originY, Visitor& visit) {
+    if (originX != 432 || (originY != -32 && originY != -16 && originY != 0)) { return; }
+    constexpr int ground = HighlandPlainSurface;
+    for (int y = originY; y < originY + VoxelWorld::ChunkSize; ++y) {
+        visit(Cell{438, y, ground}, Block::Slate);
+        visit(Cell{439, y, ground}, Block::Slate);
+    }
+    const bool plaza = originY == -16;
+    const int front = originY + 4;
+    for (int y = front; y <= front + 6; ++y) {
+        for (int x = 440; x <= 446; ++x) {
+            visit(Cell{x, y, ground}, Block::Planks);
+            if (plaza) { continue; }
+            visit(Cell{x, y, ground + 4}, Block::Planks);
+            if (x != 440 && x != 446 && y != front && y != front + 6) { continue; }
+            for (int z = 1; z <= 3; ++z) {
+                if (x == 440 && y >= front + 2 && y <= front + 3 && z <= 2) { continue; }
+                visit(Cell{x, y, ground + z}, z == 1 ? Block::Slate : Block::Bark);
+            }
+        }
+    }
+    if (plaza) {
+        visit(Cell{444, front + 3, ground + 1}, Block::Workbench);
+        visit(Cell{446, front + 3, ground + 1}, Block::Crystal);
+    }
+}
+
 // Every frontier column can be generated independently of the order of exploration.
 template <typename Visitor>
 void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor visit, int revision = LegacyTerrainRevision) {
@@ -444,6 +474,7 @@ void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor v
             }
         }
     }
+    if (revision >= SettlementTerrainRevision) { VisitFieldSettlement(originX, originY, visit); }
     if (revision >= CampTerrainRevision) { VisitExplorationCamp(originX, originY, seed, visit); }
     if (revision >= GroveTerrainRevision) { VisitHighlandGrove(originX, originY, seed, revision, visit); }
 }

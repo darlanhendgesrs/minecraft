@@ -384,3 +384,8 @@ Mundos da revisão 16 têm uma galeria atrás da caverna, com piso de ardósia, 
 O relógio do HUD acompanha o ciclo do mundo. Em mundos da revisão 16 ou posterior, pressione **N** até selecionar **Galeria**. O ponto aparece no mapa (**M**) enquanto estiver selecionado ou após você visitar o chunk.
 
 Na revisão 17, a segunda sala tem um baú de suprimentos em **X=131, Y=7**. Mire nele e pressione **E** para recolher dois cristais e quatro bagas. Pressione **K** para salvar os itens e o baú aberto. Saves anteriores preservam a geração original.
+
+
+### Assentamento dos campos
+
+A revisão 18 acrescenta duas casas e uma praça junto ao caminho de ardósia em **X=438–446, Y=-32 a 15**, a leste do acampamento. A praça tem uma bancada de reparo e um cristal exposto. As construções são geradas por lotes e podem ser editadas como os demais blocos. Mundos anteriores mantêm seu terreno.

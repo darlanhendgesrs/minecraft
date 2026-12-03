@@ -272,4 +272,18 @@ int main() {
     assert(gallery.Get(GalleryCache) == Block::Air);
     assert(generate(128, 0, GallerySuppliesTerrainRevision).Get(GalleryCache) == Block::SupplyCache);
     assert(DefinitionFor(generate(128, 0, GallerySuppliesTerrainRevision).Get({131,7,-2})).solid);
+    for (const int originY : {0, -32, -16}) {
+        const auto village = generate(432, originY, SettlementTerrainRevision);
+        const auto previous = generate(432, originY, GallerySuppliesTerrainRevision);
+        assert(village.Get({438, originY, 4}) == Block::Slate);
+        assert(previous.Get({438, originY, 4}) == Block::Grass);
+        if (originY == -16) {
+            assert(village.Get({444, -9, 5}) == Block::Workbench);
+            assert(village.Get({446, -9, 5}) == Block::Crystal);
+        } else {
+            assert(village.Get({440, originY + 6, 5}) == Block::Air);
+            assert(village.Get({440, originY + 6, 6}) == Block::Air);
+            assert(village.Get({440, originY + 6, 8}) == Block::Planks);
+        }
+    }
 }
