@@ -160,8 +160,8 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | F262 | Plantar sementes · ciclo de cultivo de bagas, Play pendente |
 | F263 | Estágios de cultivo · ciclo de cultivo de bagas, Play pendente |
 | F264 | Irrigação · ciclo de cultivo de bagas, Play pendente |
-| F265 | Adubo |
-| F266 | Cultivo de cereal |
+| F265 | Adubo · compostagem de mudas em canteiros, Play pendente |
+| F266 | Cultivo de cereal · plantio, três estágios, colheita e consumo, Play pendente |
 | F267 | Cultivo de raiz |
 | F274 | Colheita · ciclo de cultivo de bagas, Play pendente |
 | F275 | Polinização |

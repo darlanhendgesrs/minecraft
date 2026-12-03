@@ -31,4 +31,17 @@ int main() {
     assert(renderedPlants() == 1);
     world.Set(soil, Block::Air);
     assert(renderedPlants() == 0);
+    float remaining = CerealGrowthSeconds;
+    int saplings = 0;
+    assert(!ApplyCompost(remaining, saplings) && remaining == CerealGrowthSeconds);
+    saplings = 5;
+    assert(CropStage(Block::CerealSeedling, remaining) == Block::CerealSeedling);
+    assert(ApplyCompost(remaining, saplings) && remaining == 36.f);
+    assert(ApplyCompost(remaining, saplings) && remaining == 24.f);
+    assert(CropStage(Block::CerealSeedling, remaining) == Block::CerealGrowing);
+    assert(ApplyCompost(remaining, saplings));
+    assert(ApplyCompost(remaining, saplings));
+    assert(CropStage(Block::CerealGrowing, remaining) == Block::CerealRipe);
+    assert(!ApplyCompost(remaining, saplings) && saplings == 1);
+    assert(CropStage(Block::BerryGrowing, 0.f) == Block::BerryRipe);
 }

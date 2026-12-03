@@ -17,10 +17,13 @@ struct SurvivalVitals {
         return food > 5.0 && energy > (alreadySprinting ? 0.0 : 15.0);
     }
 
-    bool EatBerry() {
+    bool EatBerry() { return Eat(12.0, 6.0); }
+    bool EatGrain() { return Eat(8.0, 9.0); }
+
+    bool Eat(double nutrition, double reserve) {
         if (IsDead() || (food >= 100.0 && saturation >= 30.0)) { return false; }
-        food = std::min(100.0, food + 12.0);
-        saturation = std::min(30.0, saturation + 6.0);
+        food = std::min(100.0, food + nutrition);
+        saturation = std::min(30.0, saturation + reserve);
         return true;
     }
 

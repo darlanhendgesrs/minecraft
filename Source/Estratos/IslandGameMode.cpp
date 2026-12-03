@@ -170,6 +170,12 @@ AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>
             Sections[Section].AddPlant(Quad.cell, Origin, 0, 12, 3);
             Sections[Section].AddPlant(Quad.cell, Origin, 11, 19, 12);
         }
+        else if (estratos::IsCerealCrop(Quad.material))
+        {
+            const double Height = Quad.material == Block::CerealRipe ? 67.0 :
+                Quad.material == Block::CerealGrowing ? 42.0 : 17.0;
+            Sections[Section].AddPlant(Quad.cell, Origin, 0, Height, 11);
+        }
         else if (estratos::IsBerryCrop(Quad.material))
         {
             const bool bRipe = Quad.material == Block::BerryRipe;
@@ -402,6 +408,7 @@ void AIslandGameMode::LoadProgress()
         WoodCount = FMath::Max(0, Save->Wood);
         SaplingCount = FMath::Max(0, Save->Saplings);
         BerryCount = FMath::Max(0, Save->Berries);
+        GrainCount = FMath::Max(0, Save->Grain);
         PlankCount = FMath::Max(0, Save->Planks);
         WorkbenchCount = FMath::Max(0, Save->Workbenches);
         for (int32 Index = 1; Index < static_cast<int32>(ToolUses.size()); ++Index)
@@ -456,6 +463,7 @@ void AIslandGameMode::SaveProgress(const FVector& Position) const
     Save->Wood = WoodCount;
     Save->Saplings = SaplingCount;
     Save->Berries = BerryCount;
+    Save->Grain = GrainCount;
     Save->Planks = PlankCount;
     Save->Workbenches = WorkbenchCount;
     for (const int32 Uses : ToolUses) { Save->ToolUses.Add(Uses); }
@@ -1014,6 +1022,7 @@ TArray<FString> AIslandGameMode::DescribeInventory() const
         FString::Printf(TEXT("2 Cristal: %d | construcoes e repetidor"), CrystalCount),
         FString::Printf(TEXT("3 Madeira: %d | blocos e ferramentas"), WoodCount),
         FString::Printf(TEXT("Bagas: %d | F come | Y planta ou colhe em solo preparado"), BerryCount),
+        FString::Printf(TEXT("Graos: %d | X planta cereal ou colhe | Q aduba com muda"), GrainCount),
         FString::Printf(TEXT("Mudas: %d | G planta no topo de um bloco de solo"), SaplingCount),
         FString::Printf(TEXT("Equipado: %s | 5 Mao, 6 Machado, 7 Picareta, 8 Pa, 9 Enxada"), ToolLabel(EquippedTool)),
         FString::Printf(TEXT("J Machado | 2 madeiras + 1 rocha | %s"), bHasAxe ? TEXT("fabricado") : TEXT("disponivel para fabricar")),
@@ -1130,7 +1139,7 @@ bool AIslandGameMode::TryPlantSapling(Cell Position)
     return true;
 }
 
-void AIslandGameMode::UpdateBerryPlots(float DeltaSeconds)
+void AIslandGameMode::UpdateFarmPlots(float DeltaSeconds)
 {
     for (auto It = BerryPlots.CreateIterator(); It; ++It)
     {
@@ -1138,40 +1147,54 @@ void AIslandGameMode::UpdateBerryPlots(float DeltaSeconds)
         const Cell Crop{Key.X, Key.Y, Key.Z};
         if (!IsChunkVisible(ChunkOrigin(Crop))) { continue; }
         const Cell Soil{Crop.x, Crop.y, Crop.z - 1};
-        if (!estratos::IsBerryCrop(Voxels.Get(Crop)) || Voxels.Get(Soil) != Block::TilledSoil)
+        const auto Current = Voxels.Get(Crop);
+        if (!estratos::IsCrop(Current) || Voxels.Get(Soil) != Block::TilledSoil)
         {
-            if (estratos::IsBerryCrop(Voxels.Get(Crop)) && WriteBlock(Crop, Block::Air)) { RefreshCell(Crop); }
+            if (estratos::IsCrop(Current) && WriteBlock(Crop, Block::Air)) { RefreshCell(Crop); }
             It.RemoveCurrent();
             continue;
         }
         if (It.Value() <= 0.f) { continue; }
         const float Speed = estratos::HasIrrigation(Voxels, Soil) ? 2.f : 1.f;
         It.Value() = FMath::Max(0.f, It.Value() - DeltaSeconds * Speed);
-        if (WriteBlock(Crop, estratos::BerryCropStage(It.Value()))) { RefreshCell(Crop); }
+        if (WriteBlock(Crop, estratos::CropStage(Current, It.Value()))) { RefreshCell(Crop); }
     }
 }
 
-void AIslandGameMode::UseBerryPlot(Cell Soil)
+void AIslandGameMode::UseFarmPlot(Cell Soil, bool bCereal, bool bCompost)
 {
     if (Voxels.Get(Soil) != Block::TilledSoil) { return; }
     const Cell Crop{Soil.x, Soil.y, Soil.z + 1};
     const FIntVector Key(Crop.x, Crop.y, Crop.z);
     const auto Current = Voxels.Get(Crop);
-    if (Current == Block::BerryRipe && BerryCount <= TNumericLimits<int32>::Max() - estratos::BerryHarvest)
+    if (bCompost)
+    {
+        auto* Remaining = BerryPlots.Find(Key);
+        if (estratos::IsCrop(Current) && Remaining && estratos::ApplyCompost(*Remaining, SaplingCount))
+        {
+            if (WriteBlock(Crop, estratos::CropStage(Current, *Remaining))) { RefreshCell(Crop); }
+            ESTRATOS_DEBUG(TEXT("event=crop_compost position=%s remaining=%.1f"), *Key.ToString(), *Remaining);
+        }
+        return;
+    }
+    const Block Ripe = bCereal ? Block::CerealRipe : Block::BerryRipe;
+    int32& Supply = bCereal ? GrainCount : BerryCount;
+    const int32 Harvest = bCereal ? estratos::CerealHarvest : estratos::BerryHarvest;
+    if (Current == Ripe && Supply <= TNumericLimits<int32>::Max() - Harvest)
     {
         WriteBlock(Crop, Block::Air);
-        BerryCount += estratos::BerryHarvest;
+        Supply += Harvest;
         BerryPlots.Remove(Key);
         RefreshCell(Crop);
-        ESTRATOS_DEBUG(TEXT("event=berry_harvest position=%s total=%d"), *Key.ToString(), BerryCount);
+        ESTRATOS_DEBUG(TEXT("event=crop_harvest position=%s cereal=%d total=%d"), *Key.ToString(), bCereal, Supply);
     }
-    else if (Current == Block::Air && BerryCount > 0)
+    else if (Current == Block::Air && Supply > 0)
     {
-        WriteBlock(Crop, Block::BerrySeedling);
-        --BerryCount;
-        BerryPlots.Add(Key, estratos::BerryGrowthSeconds);
+        WriteBlock(Crop, bCereal ? Block::CerealSeedling : Block::BerrySeedling);
+        --Supply;
+        BerryPlots.Add(Key, bCereal ? estratos::CerealGrowthSeconds : estratos::BerryGrowthSeconds);
         RefreshCell(Crop);
-        ESTRATOS_DEBUG(TEXT("event=berry_plant position=%s"), *Key.ToString());
+        ESTRATOS_DEBUG(TEXT("event=crop_plant position=%s cereal=%d"), *Key.ToString(), bCereal);
     }
 }
 
@@ -1341,13 +1364,18 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     }
 
     UpdateInventoryControls(*Player);
-    if (Player->WasInputKeyJustPressed(EKeys::F) && BerryCount > 0 && Character->EatBerry())
+    if (Player->WasInputKeyJustPressed(EKeys::F))
     {
-        --BerryCount;
-        ESTRATOS_DEBUG(TEXT("event=eat_berry remaining=%d"), BerryCount);
+        const bool bEatGrain = Player->IsInputKeyDown(EKeys::LeftShift) || Player->IsInputKeyDown(EKeys::RightShift);
+        int32& Supply = bEatGrain ? GrainCount : BerryCount;
+        if (Supply > 0 && Character->EatFood(bEatGrain))
+        {
+            --Supply;
+            ESTRATOS_DEBUG(TEXT("event=eat grain=%d remaining=%d"), bEatGrain, Supply);
+        }
     }
     UpdateSaplings(*Character, DeltaSeconds);
-    UpdateBerryPlots(DeltaSeconds);
+    UpdateFarmPlots(DeltaSeconds);
     if (GEngine)
     {
         GEngine->AddOnScreenDebugMessage(1, .2f, FColor::Cyan,
@@ -1384,7 +1412,9 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     const bool bPlant = Player->WasInputKeyJustPressed(EKeys::G);
     if (!bRemove) { MiningBlock = Block::Air; }
     const bool bTill = Player->WasInputKeyJustPressed(EKeys::T);
-    const bool bCrop = Player->WasInputKeyJustPressed(EKeys::Y);
+    const bool bCereal = Player->WasInputKeyJustPressed(EKeys::X);
+    const bool bCompost = Player->WasInputKeyJustPressed(EKeys::Q);
+    const bool bCrop = bCereal || bCompost || Player->WasInputKeyJustPressed(EKeys::Y);
     if (!bRemove && !bPlace && !bPlant && !bTill && !bCrop) { return; }
 
     FVector Eye;
@@ -1406,7 +1436,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     const Cell Position = CellAt(Hit.ImpactPoint + Hit.ImpactNormal * ((bRemove || bTill || bCrop) ? -1.f : 1.f));
     if (bCrop)
     {
-        if (Hit.ImpactNormal.Z > .5) { UseBerryPlot(Position); }
+        if (Hit.ImpactNormal.Z > .5) { UseFarmPlot(Position, bCereal, bCompost); }
         return;
     }
     if (bTill)
@@ -1415,6 +1445,11 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         if (Hit.ImpactNormal.Z > .5 && estratos::CanTill(Voxels.Get(Position), Voxels.Get(Above), EffectiveTool()))
         {
             if (estratos::IsMeadowPlant(Voxels.Get(Above))) { WriteBlock(Above, Block::Air); }
+            if (Voxels.Get(Position) == Block::Grass && GrainCount < TNumericLimits<int32>::Max())
+            {
+                ++GrainCount;
+                if (GEngine) { GEngine->AddOnScreenDebugMessage(8, 2.f, FColor::Green, TEXT("Grao coletado. X planta no canteiro.")); }
+            }
             WriteBlock(Position, Block::TilledSoil);
             WearTool();
             RefreshColumn(Above, Position.z);

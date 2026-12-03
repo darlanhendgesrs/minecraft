@@ -350,3 +350,10 @@ No Play, fabrique e coloque a bancada, gaste alguns usos, pressione **R** longe 
 Equipe a enxada com **9**, mire no topo de grama ou turfa e pressione **T** para preparar o solo. Com uma baga no inventário, mantenha a mira no topo do canteiro e pressione **Y** para plantar. A planta passa por três estágios. Quando ficar vermelha, pressione **Y** novamente para colher três bagas.
 
 O crescimento leva 36 segundos com o chunk visível, ou 18 segundos se houver água até duas células do canteiro na mesma altura. O estágio e o tempo restante são incluídos no save com **K**. Para testar no Play, plante dois canteiros, um perto da água e outro longe, compare os estágios e colha depois de reabrir o save.
+
+
+### Cereal e adubo
+
+Prepare grama com a enxada (**T**) para obter um grão. Mire no canteiro e pressione **X** para plantar. O cereal fica dourado após 48 segundos com o chunk visível, ou 24 segundos com irrigação. Pressione **X** novamente para colher três grãos. **Shift+F** come um grão, e **F** continua comendo bagas. Os grãos ficam no save.
+
+Pressione **Q** mirando no topo de um canteiro em crescimento para gastar uma muda como adubo e reduzir em 12 segundos o tempo de crescimento restante. Funciona com cereal e bagas. No Play, plante cereal em dois canteiros, aplique adubo em um, compare os estágios e teste a colheita e o consumo.

@@ -134,8 +134,9 @@ private:
     int32 CrystalCount = 0;
     int32 WoodCount = 0;
     TMap<FIntVector, float> BerryPlots;
-    void UpdateBerryPlots(float DeltaSeconds);
-    void UseBerryPlot(estratos::Cell Soil);
+    void UpdateFarmPlots(float DeltaSeconds);
+    void UseFarmPlot(estratos::Cell Soil, bool bCereal, bool bCompost);
+    int32 GrainCount = 0;
     int32 BerryCount = 0;
     int32 SaplingCount = 0;
     estratos::Block SelectedBlock = estratos::Block::Shale;

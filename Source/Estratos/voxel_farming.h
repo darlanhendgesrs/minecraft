@@ -23,4 +23,20 @@ constexpr Block BerryCropStage(float remaining) {
         remaining <= BerryGrowthSeconds / 2.f ? Block::BerryGrowing : Block::BerrySeedling;
 }
 
+constexpr float CerealGrowthSeconds = 48.f;
+constexpr int CerealHarvest = 3;
+
+constexpr Block CropStage(Block current, float remaining) {
+    if (!IsCerealCrop(current)) { return BerryCropStage(remaining); }
+    return remaining <= 0.f ? Block::CerealRipe :
+        remaining <= CerealGrowthSeconds / 2.f ? Block::CerealGrowing : Block::CerealSeedling;
+}
+
+inline bool ApplyCompost(float& remaining, int& saplings) {
+    if (remaining <= 0.f || saplings <= 0) { return false; }
+    --saplings;
+    remaining = remaining > 12.f ? remaining - 12.f : 0.f;
+    return true;
+}
+
 }
