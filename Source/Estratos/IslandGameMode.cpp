@@ -1307,9 +1307,9 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         return;
     }
     if (Character->GetVitals().IsDead()) { return; }
-    const FVector Position = Character->GetActorLocation();
+    const FVector PlayerLocation = Character->GetActorLocation();
     const double FeetOffset = Character->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - 5.0;
-    const Cell Feet = CellAt(Position - FVector(0, 0, FeetOffset));
+    const Cell Feet = CellAt(PlayerLocation - FVector(0, 0, FeetOffset));
     const double Current = estratos::RiverCurrentStrength(Voxels, Feet, static_cast<uint32>(Seed), TerrainRevision);
     if (Current > 0.0 && DeltaSeconds > 0.f)
     {

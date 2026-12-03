@@ -31,7 +31,7 @@ AIslandCharacter::AIslandCharacter()
     Movement->MaxWalkSpeed = WalkSpeed;
     Movement->MaxFlySpeed = 280.f;
     Movement->MaxWalkSpeedCrouched = CrouchSpeed;
-    Movement->CrouchedHalfHeight = 46.f;
+    Movement->SetCrouchedHalfHeight(46.f);
     Movement->GetNavAgentPropertiesRef().bCanCrouch = true;
     Movement->JumpZVelocity = 525.f;
 }
