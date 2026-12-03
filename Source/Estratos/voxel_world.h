@@ -67,12 +67,14 @@ public:
     VoxelWorld SnapshotForMeshing(Cell origin) const {
         VoxelWorld snapshot;
         const Cell key = ChunkAt(origin);
-        constexpr Cell offsets[] = {{0,0,0}, {1,0,0}, {-1,0,0}, {0,1,0}, {0,-1,0}, {0,0,1}, {0,0,-1}};
-        for (const Cell offset : offsets) {
-            const Cell neighbor{key.x + offset.x, key.y + offset.y, key.z + offset.z};
-            const auto chunk = chunks_.find(neighbor);
-            if (chunk != chunks_.end()) {
-                snapshot.chunks_.emplace(neighbor, chunk->second);
+        for (int z = -1; z <= 1; ++z) {
+            for (int y = -1; y <= 1; ++y) {
+                for (int x = -1; x <= 1; ++x) {
+                    const auto chunk = chunks_.find({key.x + x, key.y + y, key.z + z});
+                    if (chunk != chunks_.end()) {
+                        snapshot.chunks_.emplace(chunk->first, chunk->second);
+                    }
+                }
             }
         }
         return snapshot;

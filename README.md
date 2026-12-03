@@ -151,7 +151,7 @@ F007: pré-geração em segundo plano implementada; Play confirmado, captura do 
 
 **Iluminação dos cristais.** Cada chunk carregado pode usar um cristal exposto para iluminar os blocos próximos. Isso também vale para cristais colocados pelo jogador. Ao remover a fonte ou descarregar o chunk, a luz correspondente é removida.
 
-**Diagnóstico de luz por voxel.** Com `-EstratosDebug`, o evento `voxel_light` registra níveis de 0 a 5 ao se aproximar de cristais. O alcance é calculado pelos caminhos livres entre blocos, inclusive entre chunks. A renderização por voxel segue pendente.
+**Diagnóstico de luz por voxel.** Com `-EstratosDebug`, o evento `voxel_light` registra níveis de 0 a 5 ao se aproximar de cristais. O alcance é calculado pelos caminhos livres entre blocos, inclusive entre chunks. O nível também tinge as faces visíveis de azul conforme a intensidade. Faces com níveis diferentes são renderizadas separadamente. A aparência e o desempenho no Unreal 5.8 seguem pendentes.
 
 **Play da fase.** Em um mundo novo, siga a leste com a bússola, passe pela caverna e avance até as montanhas. Depois siga para X=256, Y=32–39 para encontrar o rio no fundo do vale e continue até X=320 para ver o lago. Confira a grama, as flores, as duas espécies de árvores e as mudanças no relevo, procure cristal na camada profunda e observe as nuvens durante o ciclo diurno. A validação visual no Unreal 5.8 está pendente. Os testes C++ cobrem continuidade do relevo, depósitos e compatibilidade da revisão anterior.
 

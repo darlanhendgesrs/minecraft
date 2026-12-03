@@ -133,10 +133,11 @@ TArray<estratos::VoxelQuad> BuildChunkQuads(const estratos::VoxelWorld& Voxels, 
 {
     TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_BuildChunkQuads);
     TArray<estratos::VoxelQuad> Quads;
+    const estratos::ChunkLightField Light(Voxels, Origin);
     estratos::VisitMergedChunkFaces(Voxels, Origin, [&Quads](const estratos::VoxelQuad& Quad)
     {
         Quads.Add(Quad);
-    });
+    }, [&Light](Cell Position) { return Light.At(Position); });
     constexpr int Size = estratos::VoxelWorld::ChunkSize;
     const bool bMeadow = Origin.x >= 112 && Origin.x < 144;
     const bool bWildPlants = (Origin.x >= 448 && Origin.x < 512) || Origin.x >= 576;
@@ -164,10 +165,11 @@ TArray<estratos::VoxelQuad> BuildChunkQuads(const estratos::VoxelWorld& Voxels, 
 AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>& Quads, bool bCrystalLighting)
 {
     TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_ApplyChunkMeshAndCollision);
-    FMeshSection Sections[estratos::BlockCatalog.size() - 1];
+    constexpr int Materials = static_cast<int>(estratos::BlockCatalog.size()) - 1;
+    FMeshSection Sections[Materials * (estratos::CrystalLightLevel + 1)];
     for (const auto& Quad : Quads)
     {
-        const int32 Section = static_cast<int32>(Quad.material) - 1;
+        const int32 Section = static_cast<int32>(Quad.material) - 1 + Materials * Quad.light;
         if (Quad.material == Block::MeadowFlower)
         {
             Sections[static_cast<int32>(Block::MeadowTuft) - 1].AddPlant(Quad.cell, Origin, 0, 24, 2);
@@ -216,13 +218,16 @@ AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>
             TRACE_CPUPROFILER_EVENT_SCOPE(Estratos_PrepareCollisionSection);
             Mesh->CreateMeshSection_LinearColor(Index, Section.Vertices, Section.Triangles,
                 Section.Normals, TArray<FVector2D>(), TArray<FLinearColor>(),
-                TArray<FProcMeshTangent>(), estratos::BlockCatalog[Index + 1].solid);
+                TArray<FProcMeshTangent>(), estratos::BlockCatalog[Index % Materials + 1].solid);
         }
         if (BaseMaterial)
         {
             auto* Tint = UMaterialInstanceDynamic::Create(BaseMaterial, Mesh);
-            const auto& Color = estratos::BlockCatalog[Index + 1].color;
-            Tint->SetVectorParameterValue(TEXT("Color"), FLinearColor(Color[0], Color[1], Color[2]));
+            const auto& Color = estratos::BlockCatalog[Index % Materials + 1].color;
+            const float Level = static_cast<float>(Index / Materials) / estratos::CrystalLightLevel;
+            const FLinearColor Base(Color[0], Color[1], Color[2]);
+            Tint->SetVectorParameterValue(TEXT("Color"),
+                FMath::Lerp(Base, FLinearColor(.35f, .66f, 1.f), .42f * Level));
             Mesh->SetMaterial(Index, Tint);
         }
     }
@@ -611,11 +616,12 @@ void AIslandGameMode::GenerateNearbyFrontier(FIntVector Origin)
                 Column.X, Column.Y, TerrainRevision, bPrefetched);
             for (const int32 Z : {-Size, 0})
             {
-                for (const auto& Neighbor : {
-                    FIntPoint(0, 0), FIntPoint(-Size, 0), FIntPoint(Size, 0),
-                    FIntPoint(0, -Size), FIntPoint(0, Size)})
+                for (int32 Y = -Size; Y <= Size; Y += Size)
                 {
-                    ChangedBoundaries.Add(FIntVector(Column.X + Neighbor.X, Column.Y + Neighbor.Y, Z));
+                    for (int32 X = -Size; X <= Size; X += Size)
+                    {
+                        ChangedBoundaries.Add(FIntVector(Column.X + X, Column.Y + Y, Z));
+                    }
                 }
             }
         }
@@ -716,13 +722,22 @@ void AIslandGameMode::RefreshCell(Cell Position)
 {
     const FIntVector Origin = ChunkOrigin(Position);
     RebuildChunk(Origin);
-    for (const Cell Direction : {Cell{1,0,0}, Cell{-1,0,0}, Cell{0,1,0}, Cell{0,-1,0}, Cell{0,0,1}, Cell{0,0,-1}})
+    constexpr int Reach = estratos::CrystalLightLevel + 1;
+    constexpr int Size = estratos::VoxelWorld::ChunkSize;
+    const FIntVector Min = ChunkOrigin({Position.x - Reach, Position.y - Reach, Position.z - Reach});
+    const FIntVector Max = ChunkOrigin({Position.x + Reach, Position.y + Reach, Position.z + Reach});
+    for (int Z = Min.Z; Z <= Max.Z; Z += Size)
     {
-        const FIntVector Neighbor = ChunkOrigin({Position.x+Direction.x, Position.y+Direction.y, Position.z+Direction.z});
-        if (Neighbor != Origin &&
-            Voxels.Get({Position.x+Direction.x, Position.y+Direction.y, Position.z+Direction.z}) != Block::Air)
+        for (int Y = Min.Y; Y <= Max.Y; Y += Size)
         {
-            RebuildChunk(Neighbor);
+            for (int X = Min.X; X <= Max.X; X += Size)
+            {
+                const FIntVector Neighbor(X, Y, Z);
+                if (Neighbor == Origin) { continue; }
+                if (ChunkMeshJob.IsValid() && MeshJobOrigin == Neighbor) { bMeshJobInvalidated = true; }
+                ChunksWithoutFaces.Remove(Neighbor);
+                if (ChunkActors.Contains(Neighbor)) { RebuildChunk(Neighbor); }
+            }
         }
     }
 }
