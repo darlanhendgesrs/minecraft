@@ -12,6 +12,8 @@
 #include "CollisionQueryParams.h"
 #include "Components/AudioComponent.h"
 #include "Sound/SoundWaveProcedural.h"
+#include "Sound/SoundAttenuation.h"
+#include "footstep_audio.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/DirectionalLight.h"
@@ -1009,6 +1011,67 @@ void AIslandGameMode::UpdateThunder(double ElapsedSeconds)
     }
 }
 
+void AIslandGameMode::UpdateFootsteps(const AIslandCharacter& Character, float DeltaSeconds)
+{
+    const double Now = GetWorld()->GetTimeSeconds();
+    if (IsValid(FootstepAudio.Get()) && Now >= FootstepStopTime)
+    {
+        FootstepAudio->Stop();
+        FootstepAudio = nullptr;
+    }
+    const auto* Movement = Character.GetCharacterMovement();
+    const double Speed = Movement->Velocity.Size2D();
+    if (!Movement->IsMovingOnGround() || Speed < 30.0)
+    {
+        FootstepDistance = 0.0;
+        return;
+    }
+    constexpr double Stride = 175.0;
+    FootstepDistance += Speed * DeltaSeconds;
+    if (FootstepDistance < Stride) { return; }
+    FootstepDistance = FMath::Fmod(FootstepDistance, Stride);
+    const double FootOffset = Character.GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+    const FVector Origin = Character.GetActorLocation() - FVector(0, 0, FootOffset);
+    const Block Surface = Voxels.Get(CellAt(Origin - FVector(0, 0, 6)));
+    if (!estratos::DefinitionFor(Surface).solid) { return; }
+
+    const auto Profile = estratos::FootstepFor(Surface);
+    constexpr int32 Rate = 22050;
+    constexpr double Tau = 6.283185307179586;
+    TArray<int16> Samples;
+    Samples.SetNumUninitialized(FMath::RoundToInt32(Profile.duration * Rate));
+    double Filtered = 0.0;
+    for (int32 Index = 0; Index < Samples.Num(); ++Index)
+    {
+        FootstepNoise = FootstepNoise * 1664525u + 1013904223u;
+        const double Noise = static_cast<double>(FootstepNoise >> 16) / 32768.0 - 1.0;
+        Filtered += Profile.texture * (Noise - Filtered);
+        const double Time = static_cast<double>(Index) / Rate;
+        const double Fade = 1.0 - Time / Profile.duration;
+        const double Attack = FMath::Min(Time * 300.0, 1.0);
+        const double Tone = std::sin(Tau * Profile.toneHz * Time) * .22;
+        Samples[Index] = static_cast<int16>(8500.0 * Attack * Fade * Fade * (Filtered + Tone));
+    }
+    if (!FootstepAttenuation)
+    {
+        FootstepAttenuation = NewObject<USoundAttenuation>(this);
+        auto& Settings = FootstepAttenuation->Attenuation;
+        Settings.bAttenuate = true;
+        Settings.bSpatialize = true;
+        Settings.AttenuationShapeExtents = FVector(100);
+        Settings.FalloffDistance = 900.f;
+    }
+    if (IsValid(FootstepAudio.Get())) { FootstepAudio->Stop(); }
+    auto* Wave = NewObject<USoundWaveProcedural>(this);
+    Wave->SetSampleRate(Rate);
+    Wave->NumChannels = 1;
+    Wave->Duration = static_cast<float>(Profile.duration);
+    Wave->QueueAudio(reinterpret_cast<const uint8*>(Samples.GetData()), Samples.Num() * sizeof(int16));
+    FootstepAudio = UGameplayStatics::SpawnSoundAtLocation(this, Wave, Origin, FRotator::ZeroRotator,
+        1.f, 1.f, 0.f, FootstepAttenuation.Get());
+    FootstepStopTime = Now + Profile.duration + .05;
+}
+
 void AIslandGameMode::PlayThunder()
 {
     constexpr int32 Rate = 22050;
@@ -1568,6 +1631,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
 
     UpdateInventoryControls(*Player);
     UpdateCircuit(Feet, DeltaSeconds);
+    UpdateFootsteps(*Character, DeltaSeconds);
     UpdateCampTrade(*Player, Character->GetActorLocation());
     if (Player->WasInputKeyJustPressed(EKeys::F))
     {

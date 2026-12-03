@@ -79,6 +79,12 @@ private:
     double LightningAge = estratos::WeatherCycleSeconds;
     UPROPERTY() TObjectPtr<class UAudioComponent> ThunderAudio;
     void UpdateThunder(double ElapsedSeconds);
+    void UpdateFootsteps(const class AIslandCharacter& Character, float DeltaSeconds);
+    UPROPERTY() TObjectPtr<class UAudioComponent> FootstepAudio;
+    UPROPERTY() TObjectPtr<class USoundAttenuation> FootstepAttenuation;
+    double FootstepStopTime = 0.0;
+    double FootstepDistance = 0.0;
+    uint32 FootstepNoise = 1729u;
     void PlayThunder();
     bool bSnowing = false;
     bool bShelteredFromRain = false;

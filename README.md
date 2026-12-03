@@ -407,3 +407,7 @@ Em mundos da revisão 19, procure dois blocos alaranjados na segunda sala da gal
 ### Planador
 
 Abra o inventário com **I** e pressione **;** para fabricar um planador por quatro tábuas e duas madeiras. Durante uma queda, segure **Alt** para planar na direção da câmera. Soltar **Alt** retoma a queda normal. O planador fica no save. No Play, experimente a partir de uma encosta e compare um pouso planando com uma queda após soltar Alt.
+
+### Passos por superfície
+
+Os passos vêm da posição dos pés, com atenuação pela distância. Pedra, madeira, solo e neve têm timbres distintos, e a frequência dos passos acompanha a velocidade. No Play, caminhe sobre ardósia e tábuas, depois compare com areia e neve. Pare ou pule para conferir a interrupção dos passos.

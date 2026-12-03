@@ -194,8 +194,8 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | F351 | Embarcação simples |
 | F359 | Planador · fabricação, voo descendente e save, Play pendente |
 | F381 | Música ambiente |
-| F382 | Passos por superfície |
-| F389 | Áudio espacial |
+| F382 | Passos por superfície · pedra, madeira, solo e neve, Play pendente |
+| F389 | Áudio espacial · passos posicionados no mundo e com atenuação, Play pendente |
 
 ## Lote 19 · Advanced Gameplay — automação
 
