@@ -10,6 +10,8 @@
 #include "voxel_faces.h"
 #include "IslandGameMode.generated.h"
 
+enum class ExplorationWaypoint { Post, Cave, Camp };
+
 UCLASS()
 class AIslandGameMode : public AGameModeBase
 {
@@ -24,7 +26,9 @@ public:
     const TSet<FIntPoint>& GetExploredColumns() const { return ExploredColumns; }
     FIntPoint GetPlayerMapColumn() const { return PlayerMapColumn; }
     bool HasCaveWaypoint() const { return TerrainRevision >= 3; }
-    bool IsCaveWaypointSelected() const { return bCaveWaypoint; }
+    bool HasCampWaypoint() const { return TerrainRevision >= estratos::CampTerrainRevision; }
+    ExplorationWaypoint GetWaypoint() const { return Waypoint; }
+    FIntPoint GetCampWaypointBlock() const;
 
     bool UsesSurvivalNeeds() const { return !bAuditFrontier; }
     bool IsWaterAt(const FVector& Position) const;
@@ -52,7 +56,7 @@ private:
     UPROPERTY() TSet<FIntPoint> ExploredColumns;
     FIntPoint PlayerMapColumn = FIntPoint(0, 0);
     bool bMapOpen = false;
-    bool bCaveWaypoint = false;
+    ExplorationWaypoint Waypoint = ExplorationWaypoint::Post;
     UPROPERTY() TMap<FIntVector, TObjectPtr<AActor>> ChunkActors;
     TSet<FIntVector> ChunksWithoutFaces;
     TArray<FIntVector> PendingChunks;

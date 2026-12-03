@@ -500,6 +500,12 @@ void AIslandGameMode::SaveProgress(const FVector& Position) const
     }
 }
 
+FIntPoint AIslandGameMode::GetCampWaypointBlock() const
+{
+    const Cell Station = estratos::CampWorkbenchCell(static_cast<uint32>(Seed));
+    return FIntPoint(Station.x - 1, Station.y);
+}
+
 bool AIslandGameMode::IsWaterAt(const FVector& Position) const
 {
     return Voxels.Get(CellAt(Position)) == Block::Water;
@@ -1447,8 +1453,16 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     }
     if (HasCaveWaypoint() && Player->WasInputKeyJustPressed(EKeys::N))
     {
-        bCaveWaypoint = !bCaveWaypoint;
-        ESTRATOS_DEBUG(TEXT("event=waypoint target=%s"), bCaveWaypoint ? TEXT("cave") : TEXT("post"));
+        switch (Waypoint)
+        {
+            case ExplorationWaypoint::Post: Waypoint = ExplorationWaypoint::Cave; break;
+            case ExplorationWaypoint::Cave:
+                Waypoint = HasCampWaypoint() ? ExplorationWaypoint::Camp : ExplorationWaypoint::Post;
+                break;
+            case ExplorationWaypoint::Camp: Waypoint = ExplorationWaypoint::Post; break;
+        }
+        ESTRATOS_DEBUG(TEXT("event=waypoint target=%s"), Waypoint == ExplorationWaypoint::Camp ? TEXT("camp") :
+            Waypoint == ExplorationWaypoint::Cave ? TEXT("cave") : TEXT("post"));
     }
     UpdateFrontierPrefetch();
     LoadNextPendingChunk();

@@ -161,7 +161,7 @@ F007: pré-geração em segundo plano implementada; Play confirmado, captura do 
 
 F371 · Mapa em M, Play pendente. O mapa mostra em verde os chunks sobre os quais o jogador já esteve no chão. O marcador amarelo mostra o chunk atual e leste fica à direita. O mapa se ajusta à extensão explorada. Pressione K para salvar as descobertas; saves anteriores começam sem histórico. O mapa é uma visão de exploração por região e não mostra o relevo em detalhe.
 
-F372 · Orientação, Play pendente. O HUD mostra o rumo (incluindo leste e nordeste), posição em blocos e instrução para virar em direção ao destino. N alterna entre o posto e a caverna quando ela existe na revisão do mundo. No mapa, norte fica para cima e leste para a direita.
+F372 · Orientação, Play pendente. O HUD mostra o rumo (incluindo leste e nordeste), posição em blocos e instrução para virar em direção ao destino. N alterna entre o posto, a caverna e o acampamento, conforme a revisão do mundo. No mapa, norte fica para cima e leste para a direita.
 
 ### Auditoria automatizada no Unreal 5.8
 
@@ -371,4 +371,4 @@ Em mundos da revisão 15, procure dois abrigos nos campos a leste, entre **X=403
 
 ### Comerciante do acampamento
 
-Entre no primeiro abrigo, perto de **X=405**, no acampamento dos campos. Ao se aproximar do comerciante junto à bancada, pressione **E** para trocar **1 cristal por 3 bagas**. A troca só é oferecida enquanto houver uma bancada no lugar original. Use **K** para salvar os novos saldos.
+Pressione **N** até selecionar **Acampamento** e siga a indicação do HUD até o primeiro abrigo, perto de **X=405**. No mapa (**M**), o marcador aparece enquanto o acampamento está selecionado ou depois que você visita o chunk. Ao se aproximar do comerciante junto à bancada, pressione **E** para trocar **1 cristal por 3 bagas**. A troca só é oferecida enquanto houver uma bancada no lugar original. Use **K** para salvar os novos saldos.
