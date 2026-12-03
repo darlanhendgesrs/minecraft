@@ -30,6 +30,7 @@ public:
     UPROPERTY() bool bHasPickaxe = false;
     UPROPERTY() int32 Tool = 0;
     UPROPERTY() TMap<FIntVector, float> PlantedSaplings;
+    UPROPERTY() TMap<FIntVector, float> BerryPlots;
     UPROPERTY() bool bHasRepeater = false;
     UPROPERTY() bool bSignalRestored = false;
     UPROPERTY() int32 Selected = 1;

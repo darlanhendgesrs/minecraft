@@ -8,7 +8,7 @@ namespace estratos {
 
 enum class Block : std::uint8_t {
     Air = 0, Shale = 1, Crystal = 2, Bark = 3, Leaves = 4,
-    Grass = 5, Slate = 6, CrystalOre = 7, PaleBark = 8, NeedleLeaves = 9, MeadowTuft = 10, MeadowFlower = 11, Water = 12, Sand = 13, DryGrass = 14, Peat = 15, DesertPlant = 16, SwampFungus = 17, Snow = 18, TilledSoil = 19, Planks = 20, Workbench = 21
+    Grass = 5, Slate = 6, CrystalOre = 7, PaleBark = 8, NeedleLeaves = 9, MeadowTuft = 10, MeadowFlower = 11, Water = 12, Sand = 13, DryGrass = 14, Peat = 15, DesertPlant = 16, SwampFungus = 17, Snow = 18, TilledSoil = 19, Planks = 20, Workbench = 21, BerrySeedling = 22, BerryGrowing = 23, BerryRipe = 24
 };
 
 enum class Tool : int { Hand, Axe, Pickaxe, Shovel, Hoe };
@@ -25,7 +25,7 @@ struct BlockDefinition {
     std::array<float, 3> color;
 };
 
-inline constexpr std::array<BlockDefinition, 22> BlockCatalog{{
+inline constexpr std::array<BlockDefinition, 25> BlockCatalog{{
     {Block::Air,        false, Resource::None,    1, 0.0,  Tool::Hand,    0.0,  {0, 0, 0}},
     {Block::Shale,      true,  Resource::Rock,    1, 1.1,  Tool::Pickaxe, .35,  {.28f, .52f, .34f}},
     {Block::Crystal,    true,  Resource::Crystal, 1, 1.65, Tool::Pickaxe, .55,  {.16f, .75f, .95f}},
@@ -47,14 +47,22 @@ inline constexpr std::array<BlockDefinition, 22> BlockCatalog{{
     {Block::Snow,       true,  Resource::None, 1, .30, Tool::Shovel, .14, {.86f, .92f, .98f}},
     {Block::TilledSoil, true, Resource::Rock, 1, .40, Tool::Shovel, .16, {.34f, .21f, .12f}},
     {Block::Planks, true, Resource::Planks, 1, .85, Tool::Axe, .30, {.66f, .44f, .24f}},
-    {Block::Workbench, true, Resource::Workbench, 1, 1.0, Tool::Axe, .35, {.52f, .33f, .16f}}
+    {Block::Workbench, true, Resource::Workbench, 1, 1.0, Tool::Axe, .35, {.52f, .33f, .16f}},
+    {Block::BerrySeedling, false, Resource::None, 1, 0, Tool::Hand, 0, {.30f, .65f, .13f}},
+    {Block::BerryGrowing, false, Resource::None, 1, 0, Tool::Hand, 0, {.15f, .48f, .12f}},
+    {Block::BerryRipe, false, Resource::None, 1, 0, Tool::Hand, 0, {.70f, .12f, .30f}}
 }};
 
 constexpr bool IsMeadowPlant(Block block) {
     return block == Block::MeadowTuft || block == Block::MeadowFlower;
 }
 
+constexpr bool IsBerryCrop(Block block) {
+    return block == Block::BerrySeedling || block == Block::BerryGrowing || block == Block::BerryRipe;
+}
+
 constexpr Block PlantSubstrate(Block block) {
+    if (IsBerryCrop(block)) { return Block::TilledSoil; }
     if (IsMeadowPlant(block)) { return Block::Grass; }
     if (block == Block::DesertPlant) { return Block::Sand; }
     if (block == Block::SwampFungus) { return Block::Peat; }

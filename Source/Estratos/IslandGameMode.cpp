@@ -2,6 +2,7 @@
 #include "voxel_drops.h"
 #include "voxel_light.h"
 #include "voxel_water.h"
+#include "voxel_farming.h"
 #include "Async/Async.h"
 #include "IslandCharacter.h"
 #include "IslandSave.h"
@@ -143,27 +144,6 @@ TArray<estratos::VoxelQuad> BuildChunkQuads(const estratos::VoxelWorld& Voxels, 
     {
         Quads.Add(Quad);
     }, [&Light](Cell Position) { return Light.At(Position); });
-    constexpr int Size = estratos::VoxelWorld::ChunkSize;
-    const bool bMeadow = Origin.x >= 112 && Origin.x < 144;
-    const bool bWildPlants = (Origin.x >= 448 && Origin.x < 512) || Origin.x >= 576;
-    if (Origin.z != 0 || (!bMeadow && !bWildPlants)) { return Quads; }
-    const int FirstZ = bMeadow ? estratos::HighlandPlainSurface + 1 : estratos::WaterSurfaceZ + 1;
-    const int LastZ = bMeadow ? FirstZ : estratos::HighlandPlainSurface + 7;
-    for (int Y = Origin.y; Y < Origin.y + Size; ++Y)
-    {
-        for (int X = Origin.x; X < Origin.x + Size; ++X)
-        {
-            for (int Z = FirstZ; Z <= LastZ; ++Z)
-            {
-                const auto Plant = Voxels.Get({X, Y, Z});
-                const auto Substrate = estratos::PlantSubstrate(Plant);
-                if (Substrate != Block::Air && Voxels.Get({X, Y, Z - 1}) == Substrate)
-                {
-                    Quads.Add(estratos::VoxelQuad{{X, Y, Z}, {}, {}, {}, Plant});
-                }
-            }
-        }
-    }
     return Quads;
 }
 
@@ -189,6 +169,14 @@ AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>
         {
             Sections[Section].AddPlant(Quad.cell, Origin, 0, 12, 3);
             Sections[Section].AddPlant(Quad.cell, Origin, 11, 19, 12);
+        }
+        else if (estratos::IsBerryCrop(Quad.material))
+        {
+            const bool bRipe = Quad.material == Block::BerryRipe;
+            const bool bSeedling = Quad.material == Block::BerrySeedling;
+            const int32 Foliage = static_cast<int32>(Block::BerryGrowing) - 1;
+            Sections[bRipe ? Foliage : Section].AddPlant(Quad.cell, Origin, 0, bSeedling ? 16 : 43, bSeedling ? 8 : 18);
+            if (bRipe) { Sections[Section].AddPlant(Quad.cell, Origin, 24, 39, 13); }
         }
         else if (Quad.material == Block::MeadowTuft)
         {
@@ -432,6 +420,7 @@ void AIslandGameMode::LoadProgress()
         if (bHasAxe && Save->Tool == static_cast<int32>(estratos::Tool::Axe)) { EquippedTool = estratos::Tool::Axe; }
         if (bHasPickaxe && Save->Tool == static_cast<int32>(estratos::Tool::Pickaxe)) { EquippedTool = estratos::Tool::Pickaxe; }
         PlantedSaplings = Save->PlantedSaplings;
+        BerryPlots = Save->BerryPlots;
         if (Save->Selected == static_cast<int32>(Block::Crystal)) { SelectedBlock = Block::Crystal; }
         if (Save->Selected == static_cast<int32>(Block::Bark)) { SelectedBlock = Block::Bark; }
         Edits = Save->Edits;
@@ -476,6 +465,7 @@ void AIslandGameMode::SaveProgress(const FVector& Position) const
     Save->bHasPickaxe = bHasPickaxe;
     Save->Tool = static_cast<int32>(EquippedTool);
     Save->PlantedSaplings = PlantedSaplings;
+    Save->BerryPlots = BerryPlots;
     Save->Selected = static_cast<int32>(SelectedBlock);
     Save->Edits = Edits;
     Save->ExploredColumns = ExploredColumns;
@@ -1023,7 +1013,7 @@ TArray<FString> AIslandGameMode::DescribeInventory() const
         FString::Printf(TEXT("1 Rocha: %d | bloco de construcao"), ShaleCount),
         FString::Printf(TEXT("2 Cristal: %d | construcoes e repetidor"), CrystalCount),
         FString::Printf(TEXT("3 Madeira: %d | blocos e ferramentas"), WoodCount),
-        FString::Printf(TEXT("Bagas: %d | F para comer"), BerryCount),
+        FString::Printf(TEXT("Bagas: %d | F come | Y planta ou colhe em solo preparado"), BerryCount),
         FString::Printf(TEXT("Mudas: %d | G planta no topo de um bloco de solo"), SaplingCount),
         FString::Printf(TEXT("Equipado: %s | 5 Mao, 6 Machado, 7 Picareta, 8 Pa, 9 Enxada"), ToolLabel(EquippedTool)),
         FString::Printf(TEXT("J Machado | 2 madeiras + 1 rocha | %s"), bHasAxe ? TEXT("fabricado") : TEXT("disponivel para fabricar")),
@@ -1138,6 +1128,51 @@ bool AIslandGameMode::TryPlantSapling(Cell Position)
     --SaplingCount;
     ESTRATOS_DEBUG(TEXT("event=sapling_plant result=ok position=%s balance=%d"), *Key.ToString(), SaplingCount);
     return true;
+}
+
+void AIslandGameMode::UpdateBerryPlots(float DeltaSeconds)
+{
+    for (auto It = BerryPlots.CreateIterator(); It; ++It)
+    {
+        const auto Key = It.Key();
+        const Cell Crop{Key.X, Key.Y, Key.Z};
+        if (!IsChunkVisible(ChunkOrigin(Crop))) { continue; }
+        const Cell Soil{Crop.x, Crop.y, Crop.z - 1};
+        if (!estratos::IsBerryCrop(Voxels.Get(Crop)) || Voxels.Get(Soil) != Block::TilledSoil)
+        {
+            if (estratos::IsBerryCrop(Voxels.Get(Crop)) && WriteBlock(Crop, Block::Air)) { RefreshCell(Crop); }
+            It.RemoveCurrent();
+            continue;
+        }
+        if (It.Value() <= 0.f) { continue; }
+        const float Speed = estratos::HasIrrigation(Voxels, Soil) ? 2.f : 1.f;
+        It.Value() = FMath::Max(0.f, It.Value() - DeltaSeconds * Speed);
+        if (WriteBlock(Crop, estratos::BerryCropStage(It.Value()))) { RefreshCell(Crop); }
+    }
+}
+
+void AIslandGameMode::UseBerryPlot(Cell Soil)
+{
+    if (Voxels.Get(Soil) != Block::TilledSoil) { return; }
+    const Cell Crop{Soil.x, Soil.y, Soil.z + 1};
+    const FIntVector Key(Crop.x, Crop.y, Crop.z);
+    const auto Current = Voxels.Get(Crop);
+    if (Current == Block::BerryRipe && BerryCount <= TNumericLimits<int32>::Max() - estratos::BerryHarvest)
+    {
+        WriteBlock(Crop, Block::Air);
+        BerryCount += estratos::BerryHarvest;
+        BerryPlots.Remove(Key);
+        RefreshCell(Crop);
+        ESTRATOS_DEBUG(TEXT("event=berry_harvest position=%s total=%d"), *Key.ToString(), BerryCount);
+    }
+    else if (Current == Block::Air && BerryCount > 0)
+    {
+        WriteBlock(Crop, Block::BerrySeedling);
+        --BerryCount;
+        BerryPlots.Add(Key, estratos::BerryGrowthSeconds);
+        RefreshCell(Crop);
+        ESTRATOS_DEBUG(TEXT("event=berry_plant position=%s"), *Key.ToString());
+    }
 }
 
 void AIslandGameMode::UpdateSaplings(const AIslandCharacter& Character, float DeltaSeconds)
@@ -1312,6 +1347,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         ESTRATOS_DEBUG(TEXT("event=eat_berry remaining=%d"), BerryCount);
     }
     UpdateSaplings(*Character, DeltaSeconds);
+    UpdateBerryPlots(DeltaSeconds);
     if (GEngine)
     {
         GEngine->AddOnScreenDebugMessage(1, .2f, FColor::Cyan,
@@ -1348,7 +1384,8 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     const bool bPlant = Player->WasInputKeyJustPressed(EKeys::G);
     if (!bRemove) { MiningBlock = Block::Air; }
     const bool bTill = Player->WasInputKeyJustPressed(EKeys::T);
-    if (!bRemove && !bPlace && !bPlant && !bTill) { return; }
+    const bool bCrop = Player->WasInputKeyJustPressed(EKeys::Y);
+    if (!bRemove && !bPlace && !bPlant && !bTill && !bCrop) { return; }
 
     FVector Eye;
     FRotator View;
@@ -1366,7 +1403,12 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         }
         return;
     }
-    const Cell Position = CellAt(Hit.ImpactPoint + Hit.ImpactNormal * ((bRemove || bTill) ? -1.f : 1.f));
+    const Cell Position = CellAt(Hit.ImpactPoint + Hit.ImpactNormal * ((bRemove || bTill || bCrop) ? -1.f : 1.f));
+    if (bCrop)
+    {
+        if (Hit.ImpactNormal.Z > .5) { UseBerryPlot(Position); }
+        return;
+    }
     if (bTill)
     {
         const Cell Above{Position.x, Position.y, Position.z + 1};

@@ -4,8 +4,8 @@
 
 namespace estratos {
 
-template <typename Visitor>
-void VisitExposedChunkFaces(const VoxelWorld& world, Cell origin, Visitor visit) {
+template <typename Visitor, typename PlantVisitor>
+void VisitExposedChunkFaces(const VoxelWorld& world, Cell origin, Visitor visit, PlantVisitor visitPlant) {
     constexpr Cell directions[] = {{1,0,0}, {-1,0,0}, {0,1,0}, {0,-1,0}, {0,0,1}, {0,0,-1}};
     for (int z = 0; z < VoxelWorld::ChunkSize; ++z) {
         for (int y = 0; y < VoxelWorld::ChunkSize; ++y) {
@@ -13,6 +13,10 @@ void VisitExposedChunkFaces(const VoxelWorld& world, Cell origin, Visitor visit)
                 const Cell cell{origin.x+x, origin.y+y, origin.z+z};
                 const Block block = world.Get(cell);
                 if (!DefinitionFor(block).solid && block != Block::Water) {
+                    const Block substrate = PlantSubstrate(block);
+                    if (substrate != Block::Air && world.Get({cell.x, cell.y, cell.z - 1}) == substrate) {
+                        visitPlant(cell, block);
+                    }
                     continue;
                 }
                 for (const Cell normal : directions) {
@@ -24,6 +28,11 @@ void VisitExposedChunkFaces(const VoxelWorld& world, Cell origin, Visitor visit)
             }
         }
     }
+}
+
+template <typename Visitor>
+void VisitExposedChunkFaces(const VoxelWorld& world, Cell origin, Visitor visit) {
+    VisitExposedChunkFaces(world, origin, visit, [](Cell, Block) {});
 }
 
 struct VoxelQuad {
@@ -50,6 +59,8 @@ void VisitMergedChunkFaces(const VoxelWorld& world, Cell origin, Visitor visit, 
         const int axis = normal.x != 0 ? 0 : (normal.y != 0 ? 1 : 2);
         at(axis, direction[axis] > 0, offset[axis], offset[(axis + 1) % 3], offset[(axis + 2) % 3]) = static_cast<std::uint8_t>(static_cast<int>(material) + blockCount *
             lightAt(Cell{cell.x + normal.x, cell.y + normal.y, cell.z + normal.z}));
+    }, [&](Cell cell, Block plant) {
+        visit(VoxelQuad{cell, {}, {}, {}, plant});
     });
     for (int axis = 0; axis < 3; ++axis) {
         const int uAxis = (axis + 1) % 3;
