@@ -53,6 +53,15 @@ inline bool CraftWorkbench(int& planks, int& workbenches) {
     return true;
 }
 
+constexpr int TradeBerryYield = 3;
+
+inline bool TradeCrystalForBerries(int& crystals, int& berries) {
+    if (crystals < 1 || berries > std::numeric_limits<int>::max() - TradeBerryYield) { return false; }
+    --crystals;
+    berries += TradeBerryYield;
+    return true;
+}
+
 inline bool CanTill(Block ground, Block above, Tool tool) {
     return tool == Tool::Hoe && (above == Block::Air || IsMeadowPlant(above)) &&
         (ground == Block::Grass || ground == Block::DryGrass || ground == Block::Peat);

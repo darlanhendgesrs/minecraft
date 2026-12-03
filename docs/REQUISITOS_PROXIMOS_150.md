@@ -176,11 +176,11 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | F290 | Salas subterrâneas |
 | F298 | Conjuntos subterrâneos |
 | F300 | Acampamentos · abrigos com bancada e iluminação nos campos, Play pendente |
-| F301 | Habitantes |
-| F302 | Ofícios |
-| F303 | Estação de trabalho de NPC |
-| F304 | Troca |
-| F305 | Recurso de troca |
+| F301 | Habitantes · comerciante no acampamento, Play pendente |
+| F302 | Ofícios · ofício de comerciante, Play pendente |
+| F303 | Estação de trabalho de NPC · bancada do acampamento habilita atendimento, Play pendente |
+| F304 | Troca · cristal por bagas, Play pendente |
+| F305 | Recurso de troca · cristal como pagamento, Play pendente |
 
 ## Lote 18 · World Expansion — exploração, transporte e áudio
 

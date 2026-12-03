@@ -367,3 +367,8 @@ Prepare a turfa do pântano com a enxada (**T**) para obter a primeira raiz. Use
 ### Acampamento de exploração
 
 Em mundos da revisão 15, procure dois abrigos nos campos a leste, entre **X=403 e X=423**. A semente coloca o acampamento em **Y=8** ou **Y=-8**. Um abrigo tem uma bancada de reparo e o outro tem um cristal exposto. Os blocos podem ser minerados ou alterados e seguem as regras normais do save. Mundos das revisões anteriores mantêm o terreno original.
+
+
+### Comerciante do acampamento
+
+Entre no primeiro abrigo, perto de **X=405**, no acampamento dos campos. Ao se aproximar do comerciante junto à bancada, pressione **E** para trocar **1 cristal por 3 bagas**. A troca só é oferecida enquanto houver uma bancada no lugar original. Use **K** para salvar os novos saldos.

@@ -84,6 +84,9 @@ private:
     UPROPERTY() TObjectPtr<class UExponentialHeightFogComponent> SwampFog;
     float AppliedFogDensity = 0.f;
     UPROPERTY() TArray<TObjectPtr<class AStaticMeshActor>> Clouds;
+    UPROPERTY() TObjectPtr<AActor> CampTrader;
+    void SpawnCampTrader();
+    void UpdateCampTrade(APlayerController& Player, const FVector& Position);
     void SpawnClouds();
     void UpdateClouds(const FVector& Position);
     int32 TerrainRevision = estratos::CurrentTerrainRevision;

@@ -301,6 +301,10 @@ inline int CampCenterY(std::uint32_t seed) {
     return SampleTerrain(0, 7, seed) % 2 == 0 ? 8 : -8;
 }
 
+inline Cell CampWorkbenchCell(std::uint32_t seed) {
+    return {406, CampCenterY(seed), HighlandPlainSurface + 2};
+}
+
 template <typename Visitor>
 void VisitExplorationCamp(int originX, int originY, std::uint32_t seed, Visitor& visit) {
     if (originX != 400 && originX != 416) { return; }
@@ -325,8 +329,11 @@ void VisitExplorationCamp(int originX, int originY, std::uint32_t seed, Visitor&
             visit(Cell{entrance + width - 1, y, z}, Block::Planks);
         }
     }
-    const Block fixture = originX == 400 ? Block::Workbench : Block::Crystal;
-    visit(Cell{entrance + width - 2, center, floor + 1}, fixture);
+    if (originX == 400) {
+        visit(CampWorkbenchCell(seed), Block::Workbench);
+    } else {
+        visit(Cell{entrance + width - 2, center, floor + 1}, Block::Crystal);
+    }
 }
 
 // Every frontier column can be generated independently of the order of exploration.

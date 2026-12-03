@@ -56,6 +56,13 @@ int main() {
     assert(!RepairTool(Tool::Pickaxe, true, uses, rock));
     assert(DefinitionFor(Block::Workbench).drop == Resource::Workbench);
 
+    int crystals = 1;
+    int berries = std::numeric_limits<int>::max() - 2;
+    assert(!TradeCrystalForBerries(crystals, berries) && crystals == 1);
+    berries = 0;
+    assert(TradeCrystalForBerries(crystals, berries) && crystals == 0 && berries == 3);
+    assert(!TradeCrystalForBerries(crystals, berries) && berries == 3);
+
     std::set<std::tuple<int, int, int>> cells;
     int trunks = 0;
     VisitPlantedTree({-16, 0, 1}, [&](Cell cell, Block block) {

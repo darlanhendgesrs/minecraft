@@ -360,6 +360,7 @@ void AIslandGameMode::StartPlay()
     }
 
     if (TerrainRevision >= estratos::HighlandTerrainRevision && !bAuditFrontier) { SpawnClouds(); }
+    if (TerrainRevision >= estratos::CampTerrainRevision && !bAuditFrontier) { SpawnCampTrader(); }
 
     if (TerrainRevision >= estratos::CaveTerrainRevision)
     {
@@ -788,6 +789,66 @@ void AIslandGameMode::RefreshColumn(Cell Top, int BottomZ)
 void AIslandGameMode::UpdateBeacon()
 {
     BeaconLight->SetLightColor(bSignalRestored ? FColor::Green : FColor(255, 110, 30));
+}
+
+void AIslandGameMode::SpawnCampTrader()
+{
+    auto* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+    auto* Base = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (!Cube || !Base) { return; }
+    const Cell Station = estratos::CampWorkbenchCell(static_cast<uint32>(Seed));
+    const FVector Foot = (ToVector(Station) + FVector(-.5, .5, 0)) * CellSize;
+    CampTrader = GetWorld()->SpawnActor<AActor>();
+    if (!CampTrader) { return; }
+
+    const auto AddPart = [&](FVector Offset, FVector Scale, FLinearColor Color)
+    {
+        auto* Part = NewObject<UStaticMeshComponent>(CampTrader.Get());
+        CampTrader->AddInstanceComponent(Part);
+        Part->SetMobility(EComponentMobility::Movable);
+        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Part->SetStaticMesh(Cube);
+        if (auto* Root = CampTrader->GetRootComponent()) { Part->SetupAttachment(Root); }
+        else { CampTrader->SetRootComponent(Part); }
+        if (auto* Tint = UMaterialInstanceDynamic::Create(Base, Part))
+        {
+            Tint->SetVectorParameterValue(TEXT("Color"), Color);
+            Part->SetMaterial(0, Tint);
+        }
+        Part->RegisterComponent();
+        Part->SetWorldLocation(Foot + Offset);
+        Part->SetWorldScale3D(Scale);
+    };
+    AddPart(FVector(0, 0, 62), FVector(.48, .54, 1.24), FLinearColor(.19, .40, .52));
+    AddPart(FVector(0, 0, 146), FVector(.42, .42, .44), FLinearColor(.64, .44, .31));
+    AddPart(FVector(0, 0, 171), FVector(.56, .56, .10), FLinearColor(.30, .20, .46));
+    CampTrader->SetActorHiddenInGame(true);
+}
+
+void AIslandGameMode::UpdateCampTrade(APlayerController& Player, const FVector& Position)
+{
+    if (!CampTrader) { return; }
+    const Cell Station = estratos::CampWorkbenchCell(static_cast<uint32>(Seed));
+    const bool bStationReady = IsChunkVisible(ChunkOrigin(Station)) && Voxels.Get(Station) == Block::Workbench;
+    CampTrader->SetActorHiddenInGame(!bStationReady);
+    if (!bStationReady || bInventoryOpen || bMapOpen ||
+        FVector::DistSquared(Position, CampTrader->GetActorLocation()) > FMath::Square(250.0))
+    {
+        return;
+    }
+    const TCHAR* Offer = TEXT("Comerciante | E: 1 cristal por 3 bagas");
+    if (Player.WasInputKeyJustPressed(EKeys::E))
+    {
+        const bool bTraded = estratos::TradeCrystalForBerries(CrystalCount, BerryCount);
+        ESTRATOS_DEBUG(TEXT("event=camp_trade success=%d crystals=%d berries=%d"), bTraded, CrystalCount, BerryCount);
+        if (GEngine)
+        {
+            GEngine->AddOnScreenDebugMessage(8, 2.f, bTraded ? FColor::Green : FColor::Yellow,
+                bTraded ? TEXT("Troca concluida: 3 bagas.") : TEXT("Troca indisponivel. Confira cristais e bagas."));
+        }
+    }
+    if (GEngine) { GEngine->AddOnScreenDebugMessage(12, .2f, FColor::White, Offer); }
 }
 
 void AIslandGameMode::SpawnClouds()
@@ -1398,6 +1459,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     }
 
     UpdateInventoryControls(*Player);
+    UpdateCampTrade(*Player, Character->GetActorLocation());
     if (Player->WasInputKeyJustPressed(EKeys::F))
     {
         const bool bEatGrain = Player->IsInputKeyDown(EKeys::LeftShift) || Player->IsInputKeyDown(EKeys::RightShift);
