@@ -286,4 +286,8 @@ int main() {
             assert(village.Get({440, originY + 6, 8}) == Block::Planks);
         }
     }
+    assert(generate(112, 0, AmberTerrainRevision).Get({127,9,0}) == Block::AmberOre);
+    assert(generate(128, 0, AmberTerrainRevision).Get({128,9,0}) == Block::AmberOre);
+    assert(generate(128, 0, SettlementTerrainRevision).Get({128,9,0}) != Block::AmberOre);
+    assert(!CanMine(Block::AmberOre, Tool::Hand) && CanMine(Block::AmberOre, Tool::Pickaxe));
 }

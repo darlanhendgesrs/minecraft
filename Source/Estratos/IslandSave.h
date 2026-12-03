@@ -26,6 +26,7 @@ public:
     UPROPERTY() bool bHasHoe = false;
     UPROPERTY() int32 Roots = 0;
     UPROPERTY() int32 Grain = 0;
+    UPROPERTY() int32 Amber = 0;
     UPROPERTY() int32 Berries = 0;
     UPROPERTY() int32 Saplings = 0;
     UPROPERTY() bool bHasAxe = false;

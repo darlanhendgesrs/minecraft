@@ -49,16 +49,16 @@ void VisitMergedChunkFaces(const VoxelWorld& world, Cell origin, Visitor visit, 
     constexpr int size = VoxelWorld::ChunkSize;
     // One mask per axis, direction and slice. Each cell belongs to at most one quad.
     constexpr int blockCount = static_cast<int>(BlockCatalog.size());
-    static_assert(blockCount * 6 <= 256, "Face keys must fit in one byte");
-    std::array<std::uint8_t, 6 * size * size * size> masks{};
-    const auto at = [&masks](int axis, int side, int slice, int u, int v) -> std::uint8_t& {
+    static_assert(blockCount * 6 <= 65536, "Face keys must fit in sixteen bits");
+    std::array<std::uint16_t, 6 * size * size * size> masks{};
+    const auto at = [&masks](int axis, int side, int slice, int u, int v) -> std::uint16_t& {
         return masks[((axis * 2 + side) * size + slice) * size * size + v * size + u];
     };
     VisitExposedChunkFaces(world, origin, [&](Cell cell, Cell normal, Block material) {
         const int offset[] = {cell.x - origin.x, cell.y - origin.y, cell.z - origin.z};
         const int direction[] = {normal.x, normal.y, normal.z};
         const int axis = normal.x != 0 ? 0 : (normal.y != 0 ? 1 : 2);
-        at(axis, direction[axis] > 0, offset[axis], offset[(axis + 1) % 3], offset[(axis + 2) % 3]) = static_cast<std::uint8_t>(static_cast<int>(material) + blockCount *
+        at(axis, direction[axis] > 0, offset[axis], offset[(axis + 1) % 3], offset[(axis + 2) % 3]) = static_cast<std::uint16_t>(static_cast<int>(material) + blockCount *
             lightAt(Cell{cell.x + normal.x, cell.y + normal.y, cell.z + normal.z}));
     }, [&](Cell cell, Block plant) {
         visit(VoxelQuad{cell, {}, {}, {}, plant});

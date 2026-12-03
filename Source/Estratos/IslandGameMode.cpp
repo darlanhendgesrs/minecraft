@@ -424,6 +424,7 @@ void AIslandGameMode::LoadProgress()
         CrystalCount = FMath::Max(0, Save->Crystal);
         WoodCount = FMath::Max(0, Save->Wood);
         SaplingCount = FMath::Max(0, Save->Saplings);
+        AmberCount = FMath::Max(0, Save->Amber);
         BerryCount = FMath::Max(0, Save->Berries);
         GrainCount = FMath::Max(0, Save->Grain);
         RootCount = FMath::Max(0, Save->Roots);
@@ -483,6 +484,7 @@ void AIslandGameMode::SaveProgress(const FVector& Position) const
     Save->Crystal = CrystalCount;
     Save->Wood = WoodCount;
     Save->Saplings = SaplingCount;
+    Save->Amber = AmberCount;
     Save->Berries = BerryCount;
     Save->Grain = GrainCount;
     Save->Roots = RootCount;
@@ -910,15 +912,17 @@ void AIslandGameMode::UpdateCampTrade(APlayerController& Player, const FVector& 
     {
         return;
     }
-    const TCHAR* Offer = TEXT("Comerciante | E: 1 cristal por 3 bagas");
+    const TCHAR* Offer = TEXT("Comerciante | E: cristal por 3 bagas | Shift+E: ambar por 12");
     if (Player.WasInputKeyJustPressed(EKeys::E))
     {
-        const bool bTraded = estratos::TradeCrystalForBerries(CrystalCount, BerryCount);
+        const bool bAmber = Player.IsInputKeyDown(EKeys::LeftShift) || Player.IsInputKeyDown(EKeys::RightShift);
+        const bool bTraded = bAmber ? estratos::TradeAmberForBerries(AmberCount, BerryCount)
+            : estratos::TradeCrystalForBerries(CrystalCount, BerryCount);
         ESTRATOS_DEBUG(TEXT("event=camp_trade success=%d crystals=%d berries=%d"), bTraded, CrystalCount, BerryCount);
         if (GEngine)
         {
             GEngine->AddOnScreenDebugMessage(8, 2.f, bTraded ? FColor::Green : FColor::Yellow,
-                bTraded ? TEXT("Troca concluida: 3 bagas.") : TEXT("Troca indisponivel. Confira cristais e bagas."));
+                bTraded ? TEXT("Troca concluida.") : TEXT("Troca indisponivel. Confira o saldo."));
         }
     }
     if (GEngine) { GEngine->AddOnScreenDebugMessage(12, .2f, FColor::White, Offer); }
@@ -1165,6 +1169,7 @@ TArray<FString> AIslandGameMode::DescribeInventory() const
         FString::Printf(TEXT("1 Rocha: %d | bloco de construcao"), ShaleCount),
         FString::Printf(TEXT("2 Cristal: %d | construcoes e repetidor"), CrystalCount),
         FString::Printf(TEXT("3 Madeira: %d | blocos e ferramentas"), WoodCount),
+        FString::Printf(TEXT("Ambar: %d | Shift+E com o comerciante"), AmberCount),
         FString::Printf(TEXT("Bagas: %d | F come | Y planta ou colhe em solo preparado"), BerryCount),
         FString::Printf(TEXT("Graos: %d | X planta cereal ou colhe | Q aduba com muda"), GrainCount),
         FString::Printf(TEXT("Raizes: %d | Z planta ou colhe | V come"), RootCount),
@@ -1706,6 +1711,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
             switch (Drop)
             {
                 case Resource::Rock: ++ShaleCount; break;
+                case Resource::Amber: if (AmberCount < TNumericLimits<int32>::Max()) { ++AmberCount; } break;
                 case Resource::Crystal: ++CrystalCount; break;
                 case Resource::Wood: ++WoodCount; break;
                 case Resource::Sapling: ++SaplingCount; break;

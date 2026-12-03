@@ -156,6 +156,7 @@ private:
     void UseFarmPlot(estratos::Cell Soil, estratos::Block Seedling, bool bCompost);
     int32 RootCount = 0;
     int32 GrainCount = 0;
+    int32 AmberCount = 0;
     int32 BerryCount = 0;
     int32 SaplingCount = 0;
     estratos::Block SelectedBlock = estratos::Block::Shale;

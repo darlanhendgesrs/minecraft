@@ -71,4 +71,8 @@ int main() {
         trunks += block == Block::Bark;
     });
     assert(trunks == 3 && cells.size() > 3);
+    int amber = 1;
+    int stock = 0;
+    assert(TradeAmberForBerries(amber, stock) && amber == 0 && stock == 12);
+    assert(!TradeAmberForBerries(amber, stock) && stock == 12);
 }

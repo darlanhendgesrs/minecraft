@@ -398,3 +398,7 @@ Pressione **O** para alternar entre as peças e use o botão direito para instal
 O sinal vai de 0 a 15, com perda de um nível por condutor. O repetidor recebe do oeste e envia sinal 15 para leste. A porta **E** recebe do oeste e do norte e só transmite para leste com as duas entradas ligadas. A lâmpada acende ao receber sinal. As peças e os interruptores ficam no save. O pulso do botão e a fase do relógio são estados da sessão.
 
 No Play, conecte um interruptor, dois condutores e uma lâmpada. Depois acrescente um repetidor e uma porta **E** e confira as direções e as entradas usando a bússola.
+
+### Âmbar da galeria
+
+Em mundos da revisão 19, procure dois blocos alaranjados na segunda sala da galeria em **X=127–128, Y=9, Z=0**. Minere com picareta. No acampamento, **Shift+E** troca um âmbar por 12 bagas. **K** salva o saldo e o minério extraído.

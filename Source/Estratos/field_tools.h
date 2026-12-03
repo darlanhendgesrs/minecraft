@@ -62,6 +62,15 @@ inline bool TradeCrystalForBerries(int& crystals, int& berries) {
     return true;
 }
 
+constexpr int AmberTradeYield = 12;
+
+inline bool TradeAmberForBerries(int& amber, int& berries) {
+    if (amber < 1 || berries > std::numeric_limits<int>::max() - AmberTradeYield) { return false; }
+    --amber;
+    berries += AmberTradeYield;
+    return true;
+}
+
 inline bool CanTill(Block ground, Block above, Tool tool) {
     return tool == Tool::Hoe && (above == Block::Air || IsMeadowPlant(above)) &&
         (ground == Block::Grass || ground == Block::DryGrass || ground == Block::Peat);

@@ -84,7 +84,8 @@ constexpr int CampTerrainRevision = 15;
 constexpr int GalleryTerrainRevision = 16;
 constexpr int GallerySuppliesTerrainRevision = 17;
 constexpr int SettlementTerrainRevision = 18;
-constexpr int CurrentTerrainRevision = SettlementTerrainRevision;
+constexpr int AmberTerrainRevision = 19;
+constexpr int CurrentTerrainRevision = AmberTerrainRevision;
 constexpr Cell GalleryCache{131, 7, -1};
 
 inline int SupportedTerrainRevision(int revision) {
@@ -417,6 +418,10 @@ void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor v
             const int bottom = highlands || coast ? -12 : -3;
             for (int z = bottom; z <= top; ++z) {
                 const bool caves = revision >= CaveTerrainRevision;
+                if (revision >= AmberTerrainRevision && x >= 127 && x <= 128 && y == 9 && z == 0) {
+                    visit(Cell{x, y, z}, Block::AmberOre);
+                    continue;
+                }
                 const bool gallery = revision >= GalleryTerrainRevision;
                 if (revision >= GallerySuppliesTerrainRevision && x == GalleryCache.x &&
                     y == GalleryCache.y && z == GalleryCache.z) {
