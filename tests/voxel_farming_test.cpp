@@ -49,4 +49,15 @@ int main() {
     assert(CropStage(Block::RootGrowing, 0.f) == Block::RootRipe);
     assert(PlantSubstrate(Block::RootRipe) == Block::TilledSoil);
     assert(!DefinitionFor(Block::RootRipe).solid);
+    const Cell pollinatedSoil{15,15,0};
+    world.Set({18,15,1}, Block::MeadowFlower);
+    assert(!HasPollination(world, pollinatedSoil, true));
+    world.Set({18,15,0}, Block::Grass);
+    assert(HasPollination(world, pollinatedSoil, true));
+    assert(!HasPollination(world, pollinatedSoil, false));
+    assert(!HasPollination(world, {14,15,0}, true));
+    assert(CropGrowthRate(false, false) == 1.f);
+    assert(CropGrowthRate(true, false) == 2.f);
+    assert(CropGrowthRate(false, true) == 1.5f);
+    assert(CropGrowthRate(true, true) == 3.f);
 }

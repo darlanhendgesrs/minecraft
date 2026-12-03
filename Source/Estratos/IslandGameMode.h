@@ -134,6 +134,8 @@ private:
     int32 CrystalCount = 0;
     int32 WoodCount = 0;
     TMap<FIntVector, float> BerryPlots;
+    float FarmUpdateElapsed = 0.f;
+    bool CanPollinateCrops() const;
     void UpdateFarmPlots(float DeltaSeconds);
     void UseFarmPlot(estratos::Cell Soil, estratos::Block Seedling, bool bCompost);
     int32 RootCount = 0;

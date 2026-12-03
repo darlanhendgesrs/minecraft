@@ -18,6 +18,24 @@ inline bool HasIrrigation(const VoxelWorld& world, Cell soil) {
     return false;
 }
 
+inline bool HasPollination(const VoxelWorld& world, Cell soil, bool dryDaylight) {
+    if (!dryDaylight) { return false; }
+    for (int dy = -3; dy <= 3; ++dy) {
+        const int reach = 3 - (dy < 0 ? -dy : dy);
+        for (int dx = -reach; dx <= reach; ++dx) {
+            if (world.Get({soil.x + dx, soil.y + dy, soil.z + 1}) == Block::MeadowFlower &&
+                world.Get({soil.x + dx, soil.y + dy, soil.z}) == Block::Grass) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+constexpr float CropGrowthRate(bool irrigated, bool pollinated) {
+    return (irrigated ? 2.f : 1.f) * (pollinated ? 1.5f : 1.f);
+}
+
 constexpr Block BerryCropStage(float remaining) {
     return remaining <= 0.f ? Block::BerryRipe :
         remaining <= BerryGrowthSeconds / 2.f ? Block::BerryGrowing : Block::BerrySeedling;

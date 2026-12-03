@@ -164,7 +164,7 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | F266 | Cultivo de cereal · plantio, três estágios, colheita e consumo, Play pendente |
 | F267 | Cultivo de raiz · plantio, três estágios, colheita e consumo, Play pendente |
 | F274 | Colheita · ciclo de cultivo de bagas, Play pendente |
-| F275 | Polinização |
+| F275 | Polinização · flores próximas aceleram o cultivo de bagas em tempo seco de dia, Play pendente |
 | F279 | Crescimento de animais |
 
 ## Lote 17 · World Expansion — estruturas e comércio

@@ -1150,8 +1150,19 @@ bool AIslandGameMode::TryPlantSapling(Cell Position)
     return true;
 }
 
+bool AIslandGameMode::CanPollinateCrops() const
+{
+    return Weather.rain <= .01 && estratos::EvaluateDayLighting(DayPhase).daylight >= .4;
+}
+
 void AIslandGameMode::UpdateFarmPlots(float DeltaSeconds)
 {
+    if (BerryPlots.IsEmpty()) { FarmUpdateElapsed = 0.f; return; }
+    FarmUpdateElapsed += DeltaSeconds;
+    if (FarmUpdateElapsed < .25f) { return; }
+    const float Elapsed = FarmUpdateElapsed;
+    FarmUpdateElapsed = 0.f;
+    const bool bDryDaylight = CanPollinateCrops();
     for (auto It = BerryPlots.CreateIterator(); It; ++It)
     {
         const auto Key = It.Key();
@@ -1166,8 +1177,10 @@ void AIslandGameMode::UpdateFarmPlots(float DeltaSeconds)
             continue;
         }
         if (It.Value() <= 0.f) { continue; }
-        const float Speed = estratos::HasIrrigation(Voxels, Soil) ? 2.f : 1.f;
-        It.Value() = FMath::Max(0.f, It.Value() - DeltaSeconds * Speed);
+        const bool bPollinated = estratos::IsBerryCrop(Current) &&
+            estratos::HasPollination(Voxels, Soil, bDryDaylight);
+        const float Speed = estratos::CropGrowthRate(estratos::HasIrrigation(Voxels, Soil), bPollinated);
+        It.Value() = FMath::Max(0.f, It.Value() - Elapsed * Speed);
         if (WriteBlock(Crop, estratos::CropStage(Current, It.Value()))) { RefreshCell(Crop); }
     }
 }
@@ -1200,6 +1213,13 @@ void AIslandGameMode::UseFarmPlot(Cell Soil, Block Seedling, bool bCompost)
         BerryPlots.Remove(Key);
         RefreshCell(Crop);
         ESTRATOS_DEBUG(TEXT("event=crop_harvest position=%s crop=%d total=%d"), *Key.ToString(), static_cast<int32>(Ripe), Supply);
+    }
+    else if (Seedling == Block::BerrySeedling && estratos::IsBerryCrop(Current) &&
+        Current != Block::BerryRipe && GEngine)
+    {
+        const bool bPollinated = estratos::HasPollination(Voxels, Soil, CanPollinateCrops());
+        GEngine->AddOnScreenDebugMessage(8, 2.f, FColor::Green,
+            bPollinated ? TEXT("Bagas em crescimento. Polinizacao ativa.") : TEXT("Bagas em crescimento."));
     }
     else if (Current == Block::Air && Supply > 0)
     {
