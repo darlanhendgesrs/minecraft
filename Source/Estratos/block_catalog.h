@@ -8,7 +8,7 @@ namespace estratos {
 
 enum class Block : std::uint8_t {
     Air = 0, Shale = 1, Crystal = 2, Bark = 3, Leaves = 4,
-    Grass = 5, Slate = 6, CrystalOre = 7, PaleBark = 8, NeedleLeaves = 9, MeadowTuft = 10, MeadowFlower = 11, Water = 12, Sand = 13, DryGrass = 14, Peat = 15, DesertPlant = 16, SwampFungus = 17, Snow = 18, TilledSoil = 19, Planks = 20, Workbench = 21, BerrySeedling = 22, BerryGrowing = 23, BerryRipe = 24, CerealSeedling = 25, CerealGrowing = 26, CerealRipe = 27
+    Grass = 5, Slate = 6, CrystalOre = 7, PaleBark = 8, NeedleLeaves = 9, MeadowTuft = 10, MeadowFlower = 11, Water = 12, Sand = 13, DryGrass = 14, Peat = 15, DesertPlant = 16, SwampFungus = 17, Snow = 18, TilledSoil = 19, Planks = 20, Workbench = 21, BerrySeedling = 22, BerryGrowing = 23, BerryRipe = 24, CerealSeedling = 25, CerealGrowing = 26, CerealRipe = 27, RootSeedling = 28, RootGrowing = 29, RootRipe = 30
 };
 
 enum class Tool : int { Hand, Axe, Pickaxe, Shovel, Hoe };
@@ -25,7 +25,7 @@ struct BlockDefinition {
     std::array<float, 3> color;
 };
 
-inline constexpr std::array<BlockDefinition, 28> BlockCatalog{{
+inline constexpr std::array<BlockDefinition, 31> BlockCatalog{{
     {Block::Air,        false, Resource::None,    1, 0.0,  Tool::Hand,    0.0,  {0, 0, 0}},
     {Block::Shale,      true,  Resource::Rock,    1, 1.1,  Tool::Pickaxe, .35,  {.28f, .52f, .34f}},
     {Block::Crystal,    true,  Resource::Crystal, 1, 1.65, Tool::Pickaxe, .55,  {.16f, .75f, .95f}},
@@ -53,7 +53,10 @@ inline constexpr std::array<BlockDefinition, 28> BlockCatalog{{
     {Block::BerryRipe, false, Resource::None, 1, 0, Tool::Hand, 0, {.70f, .12f, .30f}},
     {Block::CerealSeedling, false, Resource::None, 1, 0, Tool::Hand, 0, {.46f, .66f, .18f}},
     {Block::CerealGrowing, false, Resource::None, 1, 0, Tool::Hand, 0, {.58f, .65f, .22f}},
-    {Block::CerealRipe, false, Resource::None, 1, 0, Tool::Hand, 0, {.88f, .68f, .22f}}
+    {Block::CerealRipe, false, Resource::None, 1, 0, Tool::Hand, 0, {.88f, .68f, .22f}},
+    {Block::RootSeedling, false, Resource::None, 1, 0, Tool::Hand, 0, {.29f, .54f, .19f}},
+    {Block::RootGrowing, false, Resource::None, 1, 0, Tool::Hand, 0, {.15f, .55f, .27f}},
+    {Block::RootRipe, false, Resource::None, 1, 0, Tool::Hand, 0, {.89f, .32f, .11f}}
 }};
 
 constexpr bool IsMeadowPlant(Block block) {
@@ -68,7 +71,11 @@ constexpr bool IsCerealCrop(Block block) {
     return block == Block::CerealSeedling || block == Block::CerealGrowing || block == Block::CerealRipe;
 }
 
-constexpr bool IsCrop(Block block) { return IsBerryCrop(block) || IsCerealCrop(block); }
+constexpr bool IsRootCrop(Block block) {
+    return block == Block::RootSeedling || block == Block::RootGrowing || block == Block::RootRipe;
+}
+
+constexpr bool IsCrop(Block block) { return IsBerryCrop(block) || IsCerealCrop(block) || IsRootCrop(block); }
 
 constexpr Block PlantSubstrate(Block block) {
     if (IsCrop(block)) { return Block::TilledSoil; }

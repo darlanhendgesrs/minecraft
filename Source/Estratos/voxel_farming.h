@@ -26,7 +26,14 @@ constexpr Block BerryCropStage(float remaining) {
 constexpr float CerealGrowthSeconds = 48.f;
 constexpr int CerealHarvest = 3;
 
+constexpr float RootGrowthSeconds = 60.f;
+constexpr int RootHarvest = 4;
+
 constexpr Block CropStage(Block current, float remaining) {
+    if (IsRootCrop(current)) {
+        return remaining <= 0.f ? Block::RootRipe :
+            remaining <= RootGrowthSeconds / 2.f ? Block::RootGrowing : Block::RootSeedling;
+    }
     if (!IsCerealCrop(current)) { return BerryCropStage(remaining); }
     return remaining <= 0.f ? Block::CerealRipe :
         remaining <= CerealGrowthSeconds / 2.f ? Block::CerealGrowing : Block::CerealSeedling;

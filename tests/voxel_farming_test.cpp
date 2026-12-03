@@ -44,4 +44,9 @@ int main() {
     assert(CropStage(Block::CerealGrowing, remaining) == Block::CerealRipe);
     assert(!ApplyCompost(remaining, saplings) && saplings == 1);
     assert(CropStage(Block::BerryGrowing, 0.f) == Block::BerryRipe);
+    assert(CropStage(Block::RootSeedling, RootGrowthSeconds) == Block::RootSeedling);
+    assert(CropStage(Block::RootSeedling, 30.f) == Block::RootGrowing);
+    assert(CropStage(Block::RootGrowing, 0.f) == Block::RootRipe);
+    assert(PlantSubstrate(Block::RootRipe) == Block::TilledSoil);
+    assert(!DefinitionFor(Block::RootRipe).solid);
 }

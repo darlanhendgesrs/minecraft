@@ -357,3 +357,8 @@ O crescimento leva 36 segundos com o chunk visível, ou 18 segundos se houver á
 Prepare grama com a enxada (**T**) para obter um grão. Mire no canteiro e pressione **X** para plantar. O cereal fica dourado após 48 segundos com o chunk visível, ou 24 segundos com irrigação. Pressione **X** novamente para colher três grãos. **Shift+F** come um grão, e **F** continua comendo bagas. Os grãos ficam no save.
 
 Pressione **Q** mirando no topo de um canteiro em crescimento para gastar uma muda como adubo e reduzir em 12 segundos o tempo de crescimento restante. Funciona com cereal e bagas. No Play, plante cereal em dois canteiros, aplique adubo em um, compare os estágios e teste a colheita e o consumo.
+
+
+### Cultivo de raízes
+
+Prepare a turfa do pântano com a enxada (**T**) para obter a primeira raiz. Use **Z** mirando no topo de um canteiro para plantar. As raízes amadurecem em 60 segundos com o chunk visível, ou em 30 segundos com irrigação. **Q** aplica adubo. Quando aparecer a raiz laranja, use **Z** para colher quatro unidades. **V** come uma raiz. O estoque e os canteiros ficam no save.

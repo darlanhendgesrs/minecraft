@@ -15,6 +15,7 @@ public:
     void BeginPlay() override;
     void Tick(float DeltaSeconds) override;
 
+    bool EatRoot() { return Vitals.Eat(16.0, 5.0); }
     bool EatFood(bool bGrain) { return bGrain ? Vitals.EatGrain() : Vitals.EatBerry(); }
     const estratos::SurvivalVitals& GetVitals() const { return Vitals; }
 
