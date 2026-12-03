@@ -192,7 +192,7 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | F379 | Recursos raros · âmbar da galeria, Play pendente |
 | F380 | Marcos de exploração · galeria como destino da bússola, Play pendente |
 | F351 | Embarcação simples |
-| F359 | Planador |
+| F359 | Planador · fabricação, voo descendente e save, Play pendente |
 | F381 | Música ambiente |
 | F382 | Passos por superfície |
 | F389 | Áudio espacial |

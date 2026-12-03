@@ -402,3 +402,8 @@ No Play, conecte um interruptor, dois condutores e uma lâmpada. Depois acrescen
 ### Âmbar da galeria
 
 Em mundos da revisão 19, procure dois blocos alaranjados na segunda sala da galeria em **X=127–128, Y=9, Z=0**. Minere com picareta. No acampamento, **Shift+E** troca um âmbar por 12 bagas. **K** salva o saldo e o minério extraído.
+
+
+### Planador
+
+Abra o inventário com **I** e pressione **;** para fabricar um planador por quatro tábuas e duas madeiras. Durante uma queda, segure **Alt** para planar na direção da câmera. Soltar **Alt** retoma a queda normal. O planador fica no save. No Play, experimente a partir de uma encosta e compare um pouso planando com uma queda após soltar Alt.

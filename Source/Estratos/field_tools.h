@@ -71,6 +71,14 @@ inline bool TradeAmberForBerries(int& amber, int& berries) {
     return true;
 }
 
+inline bool CraftGlider(bool& owned, int& planks, int& wood) {
+    if (owned || planks < 4 || wood < 2) { return false; }
+    planks -= 4;
+    wood -= 2;
+    owned = true;
+    return true;
+}
+
 inline bool CanTill(Block ground, Block above, Tool tool) {
     return tool == Tool::Hoe && (above == Block::Air || IsMeadowPlant(above)) &&
         (ground == Block::Grass || ground == Block::DryGrass || ground == Block::Peat);

@@ -75,4 +75,11 @@ int main() {
     int stock = 0;
     assert(TradeAmberForBerries(amber, stock) && amber == 0 && stock == 12);
     assert(!TradeAmberForBerries(amber, stock) && stock == 12);
+    bool glider = false;
+    int boards = 4;
+    int timber = 1;
+    assert(!CraftGlider(glider, boards, timber) && boards == 4 && timber == 1);
+    ++timber;
+    assert(CraftGlider(glider, boards, timber) && glider && boards == 0 && timber == 0);
+    assert(!CraftGlider(glider, boards, timber));
 }

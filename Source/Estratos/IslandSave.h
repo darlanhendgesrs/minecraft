@@ -21,6 +21,7 @@ public:
     UPROPERTY() int32 Wood = 0;
     UPROPERTY() int32 Workbenches = 0;
     UPROPERTY() TArray<int32> ToolUses;
+    UPROPERTY() bool bHasGlider = false;
     UPROPERTY() int32 Planks = 0;
     UPROPERTY() bool bHasShovel = false;
     UPROPERTY() bool bHasHoe = false;

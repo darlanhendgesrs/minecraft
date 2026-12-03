@@ -80,6 +80,19 @@ void AIslandCharacter::Tick(float DeltaSeconds)
         }
     }
 
+    const bool bGliding = Game && Game->HasGlider() && !Game->IsInventoryOpen() &&
+        !Game->IsExplorationMapOpen() && !bInWater && !bIsCrouched && Movement->IsFalling() &&
+        Movement->Velocity.Z < -45.0 &&
+        (Player->IsInputKeyDown(EKeys::LeftAlt) || Player->IsInputKeyDown(EKeys::RightAlt));
+    if (bGliding)
+    {
+        const FRotator Heading(0, Player->GetControlRotation().Yaw, 0);
+        const FVector Horizontal(Movement->Velocity.X, Movement->Velocity.Y, 0);
+        const FVector Forward = FMath::VInterpTo(Horizontal, Heading.Vector() * 550.0, DeltaSeconds, 3.f);
+        Movement->Velocity = FVector(Forward.X, Forward.Y, FMath::Max(Movement->Velocity.Z, -145.0));
+        PeakFallZ = Position.Z;
+    }
+
     if (Movement->IsFalling() && !bInWater)
     {
         PeakFallZ = bTrackingFall ? FMath::Max(PeakFallZ, Position.Z) : Position.Z;
@@ -140,8 +153,11 @@ void AIslandCharacter::Tick(float DeltaSeconds)
     bLastSprinting = bSprint;
     bLastCrouched = bIsCrouched;
 
-    AddMovementInput(Yaw.Vector(), Forward);
-    AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y), Sideways);
+    if (!bGliding)
+    {
+        AddMovementInput(Yaw.Vector(), Forward);
+        AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y), Sideways);
+    }
     if (bInWater)
     {
         const float Up = (bHeadUnderwater ? Held(EKeys::SpaceBar) : 0.f)

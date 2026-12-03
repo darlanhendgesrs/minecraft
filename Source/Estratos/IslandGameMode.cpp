@@ -428,6 +428,7 @@ void AIslandGameMode::LoadProgress()
         BerryCount = FMath::Max(0, Save->Berries);
         GrainCount = FMath::Max(0, Save->Grain);
         RootCount = FMath::Max(0, Save->Roots);
+        bHasGlider = Save->bHasGlider;
         PlankCount = FMath::Max(0, Save->Planks);
         WorkbenchCount = FMath::Max(0, Save->Workbenches);
         for (int32 Index = 1; Index < static_cast<int32>(ToolUses.size()); ++Index)
@@ -488,6 +489,7 @@ void AIslandGameMode::SaveProgress(const FVector& Position) const
     Save->Berries = BerryCount;
     Save->Grain = GrainCount;
     Save->Roots = RootCount;
+    Save->bHasGlider = bHasGlider;
     Save->Planks = PlankCount;
     Save->Workbenches = WorkbenchCount;
     for (const int32 Uses : ToolUses) { Save->ToolUses.Add(Uses); }
@@ -1183,6 +1185,7 @@ TArray<FString> AIslandGameMode::DescribeInventory() const
         FString::Printf(TEXT("0 Bancada: %d | U fabrica por 4 tabuas"), WorkbenchCount),
         FString::Printf(TEXT("Usos: %d | R repara junto a bancada por 1 rocha"),
             ToolUses[static_cast<int>(EquippedTool)]),
+        FString::Printf(TEXT("Planador | %s"), bHasGlider ? TEXT("segure Alt durante a queda") : TEXT("; : 4 tabuas e 2 madeiras")),
         FString::Printf(TEXT("Selecionado: %s | %s"), MaterialLabel(SelectedBlock), Detail)
     };
 }
@@ -1252,6 +1255,16 @@ void AIslandGameMode::UpdateInventoryControls(APlayerController& Player)
         const bool bBatch = Player.IsInputKeyDown(EKeys::LeftShift) || Player.IsInputKeyDown(EKeys::RightShift);
         const int Crafted = estratos::CraftPlanks(bBatch ? WoodCount : 1, WoodCount, PlankCount);
         ESTRATOS_DEBUG(TEXT("event=plank_craft batches=%d planks=%d"), Crafted, PlankCount);
+    }
+    if (bInventoryOpen && Player.WasInputKeyJustPressed(EKeys::Semicolon) && !bHasGlider)
+    {
+        const bool bCrafted = estratos::CraftGlider(bHasGlider, PlankCount, WoodCount);
+        if (GEngine)
+        {
+            GEngine->AddOnScreenDebugMessage(8, 2.f, bCrafted ? FColor::Green : FColor::Yellow,
+                bCrafted ? TEXT("Planador fabricado. Segure Alt durante a queda.") : TEXT("Requer 4 tabuas e 2 madeiras."));
+        }
+        ESTRATOS_DEBUG(TEXT("event=glider_craft success=%d"), bCrafted);
     }
     if (bInventoryOpen && Player.WasInputKeyJustPressed(EKeys::U))
     {

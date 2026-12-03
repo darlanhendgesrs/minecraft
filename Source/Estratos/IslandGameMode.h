@@ -34,6 +34,7 @@ public:
     FIntPoint GetCampWaypointBlock() const;
 
     bool UsesSurvivalNeeds() const { return !bAuditFrontier; }
+    bool HasGlider() const { return bHasGlider; }
     bool IsWaterAt(const FVector& Position) const;
     bool IsInventoryOpen() const { return bInventoryOpen; }
     TArray<FString> DescribeInventory() const;
@@ -132,6 +133,7 @@ private:
     estratos::Tool EffectiveTool() const;
     void WearTool();
     bool HasWorkbenchNear(FVector Position) const;
+    bool bHasGlider = false;
     int32 PlankCount = 0;
     bool bHasShovel = false;
     bool bHasHoe = false;
