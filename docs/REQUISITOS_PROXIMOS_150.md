@@ -172,9 +172,9 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | ID | Entrega |
 | --- | --- |
 | F286 | Assentamentos |
-| F289 | Galerias abandonadas |
-| F290 | Salas subterrâneas |
-| F298 | Conjuntos subterrâneos |
+| F289 | Galerias abandonadas · galeria conectada a duas salas, Play pendente |
+| F290 | Salas subterrâneas · galeria conectada a duas salas, Play pendente |
+| F298 | Conjuntos subterrâneos · galeria conectada a duas salas, Play pendente |
 | F300 | Acampamentos · abrigos com bancada e iluminação nos campos, Play pendente |
 | F301 | Habitantes · comerciante no acampamento, Play pendente |
 | F302 | Ofícios · ofício de comerciante, Play pendente |

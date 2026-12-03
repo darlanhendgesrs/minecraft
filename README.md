@@ -372,3 +372,8 @@ Em mundos da revisão 15, procure dois abrigos nos campos a leste, entre **X=403
 ### Comerciante do acampamento
 
 Pressione **N** até selecionar **Acampamento** e siga a indicação do HUD até o primeiro abrigo, perto de **X=405**. No mapa (**M**), o marcador aparece enquanto o acampamento está selecionado ou depois que você visita o chunk. Ao se aproximar do comerciante junto à bancada, pressione **E** para trocar **1 cristal por 3 bagas**. A troca só é oferecida enquanto houver uma bancada no lugar original. Use **K** para salvar os novos saldos.
+
+
+### Galeria abandonada
+
+Mundos da revisão 16 têm uma galeria atrás da caverna, com piso de ardósia, apoios de madeira e duas salas laterais. Use **N** para encontrar a entrada da caverna em **X=89, Y=4**, desça e siga a leste pelo corredor até **X=133**. Há minério azul nas salas perto de **X=116** e **X=129**. Leve uma picareta. Saves anteriores preservam a caverna original.

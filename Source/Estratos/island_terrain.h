@@ -81,7 +81,8 @@ constexpr int WildPlantsTerrainRevision = 12;
 constexpr int SnowTerrainRevision = 13;
 constexpr int VariedGroveTerrainRevision = 14;
 constexpr int CampTerrainRevision = 15;
-constexpr int CurrentTerrainRevision = CampTerrainRevision;
+constexpr int GalleryTerrainRevision = 16;
+constexpr int CurrentTerrainRevision = GalleryTerrainRevision;
 
 inline int SupportedTerrainRevision(int revision) {
     return revision >= LegacyTerrainRevision && revision <= CurrentTerrainRevision
@@ -92,6 +93,22 @@ inline bool IsCaveAir(int x, int y, int z) {
     if (y < 3 || y > 5 || x < 89 || x > 108) { return false; }
     if (x <= 94) { return z > 92 - x; }
     return z >= -1 && z <= 1;
+}
+
+inline bool IsAbandonedGalleryAir(int x, int y, int z) {
+    if (z < -1 || z > 1 || x < 109 || x > 133) { return false; }
+    if (y >= 3 && y <= 5) { return true; }
+    const bool chamber = (x >= 114 && x <= 119) || (x >= 126 && x <= 133);
+    return chamber && y >= 1 && y <= 8;
+}
+
+inline Block AbandonedGalleryFixture(int x, int y, int z) {
+    if (z == -2 && IsAbandonedGalleryAir(x, y, -1)) { return Block::Slate; }
+    if ((x == 111 || x == 123) && (y == 2 || y == 6) && z >= -1 && z <= 1) {
+        return Block::Bark;
+    }
+    if ((x == 116 || x == 129) && y == 9 && z == 0) { return Block::CrystalOre; }
+    return Block::Air;
 }
 
 inline bool IsCaveOre(int x, int y, int z, std::uint32_t seed) {
@@ -368,7 +385,15 @@ void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor v
             const int bottom = highlands || coast ? -12 : -3;
             for (int z = bottom; z <= top; ++z) {
                 const bool caves = revision >= CaveTerrainRevision;
-                if (caves && IsCaveAir(x, y, z)) { continue; }
+                const bool gallery = revision >= GalleryTerrainRevision;
+                if ((caves && IsCaveAir(x, y, z)) || (gallery && IsAbandonedGalleryAir(x, y, z))) { continue; }
+                if (gallery) {
+                    const Block fixture = AbandonedGalleryFixture(x, y, z);
+                    if (fixture != Block::Air) {
+                        visit(Cell{x, y, z}, fixture);
+                        continue;
+                    }
+                }
                 Block material = caves && IsCaveOre(x, y, z, seed) ? Block::CrystalOre : Block::Shale;
                 if (highlands && z < -3) {
                     const auto ore = SampleTerrain(x + z * 37, y, seed);

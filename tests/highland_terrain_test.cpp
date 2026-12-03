@@ -253,4 +253,20 @@ int main() {
         assert(camp.Get({422, centerY, floor + 1}) == Block::Crystal);
         assert(generate(400, originY, VariedGroveTerrainRevision).Get({406, centerY, floor + 1}) == Block::Air);
     }
+    VoxelWorld gallery;
+    for (const int originX : {128, 112, 96}) {
+        VisitFrontierColumn(originX, 0, seed, [&](Cell cell, Block block) {
+            gallery.Set(cell, block);
+        }, GalleryTerrainRevision);
+    }
+    for (int x = 106; x <= 133; ++x) {
+        for (int z = -1; z <= 1; ++z) { assert(gallery.Get({x, 4, z}) == Block::Air); }
+        assert(DefinitionFor(gallery.Get({x, 4, -2})).solid);
+        assert(DefinitionFor(gallery.Get({x, 4, 2})).solid);
+    }
+    assert(gallery.Get({116, 8, 0}) == Block::Air);
+    assert(gallery.Get({129, 8, 0}) == Block::Air);
+    assert(gallery.Get({116, 9, 0}) == Block::CrystalOre);
+    assert(gallery.Get({129, 9, 0}) == Block::CrystalOre);
+    assert(DefinitionFor(generate(112, 0, CampTerrainRevision).Get({116, 8, 0})).solid);
 }
