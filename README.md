@@ -153,6 +153,8 @@ F007: pré-geração em segundo plano implementada; Play confirmado, captura do 
 
 **Diagnóstico de luz por voxel.** Com `-EstratosDebug`, o evento `voxel_light` registra níveis de 0 a 5 ao se aproximar de cristais. O alcance é calculado pelos caminhos livres entre blocos, inclusive entre chunks. O nível também tinge as faces visíveis de azul conforme a intensidade. Faces com níveis diferentes são renderizadas separadamente. A aparência e o desempenho no Unreal 5.8 seguem pendentes.
 
+**Variações de árvores (revisão 14).** Em mundos novos, árvores de casca clara podem ter tronco mais alto e copa mais larga. Pinheiros também variam em altura. A forma de cada árvore é determinada pela semente e pela posição. Saves anteriores preservam os bosques originais.
+
 **Play da fase.** Em um mundo novo, siga a leste com a bússola, passe pela caverna e avance até as montanhas. Depois siga para X=256, Y=32–39 para encontrar o rio no fundo do vale e continue até X=320 para ver o lago. Confira a grama, as flores, as duas espécies de árvores e as mudanças no relevo, procure cristal na camada profunda e observe as nuvens durante o ciclo diurno. A validação visual no Unreal 5.8 está pendente. Os testes C++ cobrem continuidade do relevo, depósitos e compatibilidade da revisão anterior.
 
 ### Mapa de exploração

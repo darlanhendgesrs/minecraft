@@ -79,7 +79,8 @@ constexpr int CoastTerrainRevision = 10;
 constexpr int OuterBiomesTerrainRevision = 11;
 constexpr int WildPlantsTerrainRevision = 12;
 constexpr int SnowTerrainRevision = 13;
-constexpr int CurrentTerrainRevision = SnowTerrainRevision;
+constexpr int VariedGroveTerrainRevision = 14;
+constexpr int CurrentTerrainRevision = VariedGroveTerrainRevision;
 
 inline int SupportedTerrainRevision(int revision) {
     return revision >= LegacyTerrainRevision && revision <= CurrentTerrainRevision
@@ -265,7 +266,7 @@ inline bool FrontierColumnMayExist(int originX, int originY, int revision) {
 }
 
 template <typename Visitor>
-void VisitHighlandGrove(int originX, int originY, std::uint32_t seed, Visitor& visit) {
+void VisitHighlandGrove(int originX, int originY, std::uint32_t seed, int revision, Visitor& visit) {
     if (originX < 112 || originX >= 208) { return; }
     const bool conifers = HighlandRegionAt(originX) == HighlandRegion::Hills;
     const auto layout = SampleTerrain(originX, originY, seed);
@@ -274,12 +275,15 @@ void VisitHighlandGrove(int originX, int originY, std::uint32_t seed, Visitor& v
     for (const int offset : {4, 11}) {
         const int rootX = originX + offset;
         const int ground = HighlandSurface(rootX, rootY, seed);
-        const int height = conifers ? 5 : 3;
+        const bool varied = revision >= VariedGroveTerrainRevision;
+        const bool hasHeadroom = !conifers || ground + 7 < VoxelWorld::ChunkSize;
+        const bool tall = varied && hasHeadroom && SampleTerrain(rootX, rootY, seed ^ 0x7d8b15a3u) % 2 == 0;
+        const int height = (conifers ? 5 : 3) + (tall ? 1 : 0);
         for (int dz = 1; dz <= height; ++dz) {
             visit(Cell{rootX, rootY, ground + dz}, conifers ? Block::Bark : Block::PaleBark);
         }
         for (int dz = height - 1; dz <= height + 1; ++dz) {
-            const int radius = conifers ? height + 1 - dz : 1;
+            const int radius = conifers ? height + 1 - dz : (tall && dz < height + 1 ? 2 : 1);
             for (int dy = -radius; dy <= radius; ++dy) {
                 for (int dx = -radius; dx <= radius; ++dx) {
                     if (dz <= height && dx == 0 && dy == 0) { continue; }
@@ -368,7 +372,7 @@ void VisitFrontierColumn(int originX, int originY, std::uint32_t seed, Visitor v
             }
         }
     }
-    if (revision >= GroveTerrainRevision) { VisitHighlandGrove(originX, originY, seed, visit); }
+    if (revision >= GroveTerrainRevision) { VisitHighlandGrove(originX, originY, seed, revision, visit); }
 }
 
 }

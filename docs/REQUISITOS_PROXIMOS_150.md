@@ -36,7 +36,7 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 
 | ID | Entrega |
 | --- | --- |
-| F073 | Variações de árvore |
+| F073 | Variações de árvore · altura e copa variam por semente, Play pendente |
 | F076 | Fungos · cogumelos decorativos, Play pendente |
 | F077 | Plantas de deserto · cactos decorativos, Play pendente |
 | F078 | Trepadeiras |

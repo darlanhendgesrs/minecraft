@@ -216,4 +216,24 @@ int main() {
     assert(RiverCurrentStrength(waterways, {LakeCenterX, center, WaterSurfaceZ}, seed, WaterwaysTerrainRevision) == 0.0);
     assert(RiverCurrentStrength(waterways, {256, center, WaterSurfaceZ + 1}, seed, WaterwaysTerrainRevision) == 0.0);
     assert(RiverCurrentStrength(waterways, {256, center, WaterSurfaceZ}, seed, ValleyTerrainRevision) == 0.0);
+    int shortTrunks = 0;
+    int tallTrunks = 0;
+    for (int originY = -64; originY <= 64; originY += VoxelWorld::ChunkSize) {
+        const auto varied = generate(112, originY, VariedGroveTerrainRevision);
+        const auto old = generate(112, originY, SnowTerrainRevision);
+        for (int x : {116, 123}) {
+            for (int y = originY; y < originY + VoxelWorld::ChunkSize; ++y) {
+                if (old.Get({x, y, 5}) != Block::PaleBark) { continue; }
+                assert(old.Get({x, y, 8}) != Block::PaleBark);
+                assert(varied.Get({x, y, 7}) == Block::PaleBark);
+                if (varied.Get({x, y, 8}) == Block::PaleBark) {
+                    ++tallTrunks;
+                    assert(varied.Get({x + 2, y, 8}) == Block::Leaves);
+                } else {
+                    ++shortTrunks;
+                }
+            }
+        }
+    }
+    assert(shortTrunks > 0 && tallTrunks > 0);
 }
