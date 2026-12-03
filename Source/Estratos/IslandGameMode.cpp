@@ -1,6 +1,7 @@
 #include "IslandGameMode.h"
 #include "voxel_drops.h"
 #include "voxel_light.h"
+#include "voxel_water.h"
 #include "Async/Async.h"
 #include "IslandCharacter.h"
 #include "IslandSave.h"
@@ -720,12 +721,17 @@ void AIslandGameMode::LoadNextPendingChunk()
 
 void AIslandGameMode::RefreshCell(Cell Position)
 {
-    const FIntVector Origin = ChunkOrigin(Position);
+    RefreshColumn(Position, Position.z);
+}
+
+void AIslandGameMode::RefreshColumn(Cell Top, int BottomZ)
+{
+    const FIntVector Origin = ChunkOrigin(Top);
     RebuildChunk(Origin);
     constexpr int Reach = estratos::CrystalLightLevel + 1;
     constexpr int Size = estratos::VoxelWorld::ChunkSize;
-    const FIntVector Min = ChunkOrigin({Position.x - Reach, Position.y - Reach, Position.z - Reach});
-    const FIntVector Max = ChunkOrigin({Position.x + Reach, Position.y + Reach, Position.z + Reach});
+    const FIntVector Min = ChunkOrigin({Top.x - Reach, Top.y - Reach, BottomZ - Reach});
+    const FIntVector Max = ChunkOrigin({Top.x + Reach, Top.y + Reach, Top.z + Reach});
     for (int Z = Min.Z; Z <= Max.Z; Z += Size)
     {
         for (int Y = Min.Y; Y <= Max.Y; Y += Size)
@@ -1238,7 +1244,13 @@ void AIslandGameMode::Tick(float DeltaSeconds)
             }
             ESTRATOS_DEBUG(TEXT("event=block_drop x=%d y=%d z=%d resource=%d wood=%d saplings=%d"),
                 Position.x, Position.y, Position.z, static_cast<int32>(Drop), WoodCount, SaplingCount);
-            RefreshCell(Position);
+            int BottomZ = Position.z;
+            estratos::VisitWaterDrop(Voxels, Position, [this, &BottomZ](Cell WetCell)
+            {
+                WriteBlock(WetCell, Block::Water);
+                BottomZ = WetCell.z;
+            });
+            RefreshColumn(Position, BottomZ);
         }
         return;
     }

@@ -126,4 +126,5 @@ private:
     int32 SaplingCount = 0;
     estratos::Block SelectedBlock = estratos::Block::Shale;
     void RefreshCell(estratos::Cell Cell);
+    void RefreshColumn(estratos::Cell Top, int BottomZ);
 };

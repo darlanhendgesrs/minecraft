@@ -58,8 +58,8 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | F094 | Luz por voxel · propagação, diagnóstico e coloração das faces implementados, Play pendente |
 | F095 | Luz artificial · cristais expostos iluminam a vizinhança, Play pendente |
 | F196 | Água · geração, renderização e passagem pelo bloco implementadas, Play pendente |
-| F198 | Propagação de fluidos |
-| F199 | Fluxo por gravidade |
+| F198 | Propagação de fluidos · entrada de água por abertura minerada, Play pendente |
+| F199 | Fluxo por gravidade · queda local limitada, Play pendente |
 | F200 | Correntes |
 
 ## Lote 10 · Player Interaction — locomoção e inventário
