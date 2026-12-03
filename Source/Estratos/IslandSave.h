@@ -24,6 +24,7 @@ public:
     UPROPERTY() int32 Planks = 0;
     UPROPERTY() bool bHasShovel = false;
     UPROPERTY() bool bHasHoe = false;
+    UPROPERTY() int32 Berries = 0;
     UPROPERTY() int32 Saplings = 0;
     UPROPERTY() bool bHasAxe = false;
     UPROPERTY() bool bHasPickaxe = false;

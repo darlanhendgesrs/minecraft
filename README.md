@@ -271,8 +271,8 @@ Os itens abaixo são a fila de implementação. F003 já está implementado para
 | F144 | Refinar minério |
 | F145 | Cozinhar alimentos |
 | F164 | Durabilidade · ferramentas têm usos e registram desgaste no save, Play pendente |
-| F166 | Vida |
-| F167 | Fome |
+| F166 | Vida · HUD, dano e recuperação, Play pendente |
+| F167 | Fome · gasto por atividade e dano por inanição, Play pendente |
 | F170 | Alimentação |
 | F171 | Regeneração |
 
@@ -337,3 +337,10 @@ Mundos novos usam a revisão 4. A partir da ilha inicial, o terreno continua tam
 No inventário (**I**), pressione **U** para fabricar uma bancada por quatro tábuas. Selecione com **0** e coloque com o botão direito. Ferramentas novas têm 64 usos. Minerar com a ferramenta equipada ou preparar solo com a enxada consome um uso. Perto de uma bancada instalada, equipe a ferramenta e pressione **R** para restaurar os usos por uma rocha.
 
 No Play, fabrique e coloque a bancada, gaste alguns usos, pressione **R** longe e perto dela e verifique a contagem no inventário. Salve com **K** e reabra para conferir o desgaste e a bancada. Ferramentas de saves anteriores à mudança começam com todos os usos.
+
+### Alimentação, energia e descanso
+
+- Algumas folhas de árvores de copa larga rendem bagas ao serem mineradas. Confira o saldo em **I** e pressione **F** para comer. As bagas repõem alimento e saturação. A saturação absorve o gasto antes da fome.
+- Correr e nadar gastam energia mais rápido. A corrida fica indisponível com energia baixa. Parar em solo seco recupera energia mais rápido e regenera vida se o alimento estiver acima de 75%, o ar estiver cheio e o personagem estiver aquecido.
+- O save guarda as bagas. Vida, alimento, saturação e energia são estados da sessão e voltam aos valores iniciais ao renascer.
+- No Play, colete bagas no bosque, corra até esgotar a energia inicial, pare para recuperar e coma com **F**. Confira os valores no HUD e o saldo no inventário.

@@ -113,8 +113,21 @@ void AIslandCharacter::Tick(float DeltaSeconds)
     const float Forward = Held(EKeys::W) - Held(EKeys::S);
     const bool bShift = Player->IsInputKeyDown(EKeys::LeftShift) ||
         Player->IsInputKeyDown(EKeys::RightShift);
-    const bool bSprint = bShift && Forward > 0.f && !bWantsCrouch &&
+    const float Sideways = Held(EKeys::D) - Held(EKeys::A);
+    const bool bSprint = Vitals.CanSprint(bLastSprinting) && bShift && Forward > 0.f && !bWantsCrouch &&
         !bIsCrouched && Movement->IsMovingOnGround();
+    const bool bMoving = Forward != 0.f || Sideways != 0.f;
+    const bool bResting = !bMoving && !bInWater && Movement->IsMovingOnGround() &&
+        Movement->Velocity.SizeSquared() < 25.0;
+    if (Game && Game->UsesSurvivalNeeds())
+    {
+        Vitals.TickActivity(bMoving, bSprint || bInWater, bResting, DeltaSeconds);
+        if (Vitals.IsDead())
+        {
+            BeginRespawn();
+            return;
+        }
+    }
     Movement->MaxWalkSpeed = bSprint ? SprintSpeed : WalkSpeed;
     // Use the effective stance: the engine can reject standing under a low ceiling.
     Eyes->SetRelativeLocation(FVector(0, 0, bIsCrouched ? CrouchedEyeOffset : StandingEyeOffset));
@@ -128,7 +141,7 @@ void AIslandCharacter::Tick(float DeltaSeconds)
     bLastCrouched = bIsCrouched;
 
     AddMovementInput(Yaw.Vector(), Forward);
-    AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y), Held(EKeys::D) - Held(EKeys::A));
+    AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y), Sideways);
     if (bInWater)
     {
         const float Up = (bHeadUnderwater ? Held(EKeys::SpaceBar) : 0.f)

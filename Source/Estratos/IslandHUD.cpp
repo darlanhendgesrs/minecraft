@@ -52,7 +52,7 @@ void AIslandHUD::DrawHUD()
     {
         const float Left = Canvas->ClipX * .08f;
         const float Top = Canvas->ClipY * .12f;
-        DrawRect(FLinearColor(.025f, .05f, .075f, .96f), Left, Top, Canvas->ClipX * .84f, 380.f);
+        DrawRect(FLinearColor(.025f, .05f, .075f, .96f), Left, Top, Canvas->ClipX * .84f, 405.f);
         DrawText(TEXT("Inventario e receitas | I Fechar"), FLinearColor::White, Left + 16.f, Top + 12.f);
         float Y = Top + 42.f;
         for (const FString& Row : Game->DescribeInventory())
@@ -76,7 +76,8 @@ void AIslandHUD::DrawHUD()
         {
             const auto& Vitals = Character->GetVitals();
             const FString Status = Vitals.IsDead() ? FString(TEXT("Renascendo...")) :
-                FString::Printf(TEXT("Vida %d  |  Ar %.0f s%s"), FMath::CeilToInt32(Vitals.health), Vitals.air,
+                FString::Printf(TEXT("Vida %d  |  Ar %.0f s  |  Alimento %.0f  |  Energia %.0f%s"),
+                    FMath::CeilToInt32(Vitals.health), Vitals.air, Vitals.food, Vitals.energy,
                     Vitals.IsChilled() ? TEXT("  |  Frio") : TEXT(""));
             DrawText(Status, FLinearColor::White, 20.f, Canvas->ClipY - 118.f);
         }

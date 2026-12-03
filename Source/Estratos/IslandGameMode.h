@@ -26,6 +26,7 @@ public:
     bool HasCaveWaypoint() const { return TerrainRevision >= 3; }
     bool IsCaveWaypointSelected() const { return bCaveWaypoint; }
 
+    bool UsesSurvivalNeeds() const { return !bAuditFrontier; }
     bool IsWaterAt(const FVector& Position) const;
     bool IsInventoryOpen() const { return bInventoryOpen; }
     TArray<FString> DescribeInventory() const;
@@ -132,6 +133,7 @@ private:
     int32 ShaleCount = 8;
     int32 CrystalCount = 0;
     int32 WoodCount = 0;
+    int32 BerryCount = 0;
     int32 SaplingCount = 0;
     estratos::Block SelectedBlock = estratos::Block::Shale;
     void RefreshCell(estratos::Cell Cell);

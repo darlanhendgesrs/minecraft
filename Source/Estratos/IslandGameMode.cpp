@@ -413,6 +413,7 @@ void AIslandGameMode::LoadProgress()
         CrystalCount = FMath::Max(0, Save->Crystal);
         WoodCount = FMath::Max(0, Save->Wood);
         SaplingCount = FMath::Max(0, Save->Saplings);
+        BerryCount = FMath::Max(0, Save->Berries);
         PlankCount = FMath::Max(0, Save->Planks);
         WorkbenchCount = FMath::Max(0, Save->Workbenches);
         for (int32 Index = 1; Index < static_cast<int32>(ToolUses.size()); ++Index)
@@ -465,6 +466,7 @@ void AIslandGameMode::SaveProgress(const FVector& Position) const
     Save->Crystal = CrystalCount;
     Save->Wood = WoodCount;
     Save->Saplings = SaplingCount;
+    Save->Berries = BerryCount;
     Save->Planks = PlankCount;
     Save->Workbenches = WorkbenchCount;
     for (const int32 Uses : ToolUses) { Save->ToolUses.Add(Uses); }
@@ -1021,6 +1023,7 @@ TArray<FString> AIslandGameMode::DescribeInventory() const
         FString::Printf(TEXT("1 Rocha: %d | bloco de construcao"), ShaleCount),
         FString::Printf(TEXT("2 Cristal: %d | construcoes e repetidor"), CrystalCount),
         FString::Printf(TEXT("3 Madeira: %d | blocos e ferramentas"), WoodCount),
+        FString::Printf(TEXT("Bagas: %d | F para comer"), BerryCount),
         FString::Printf(TEXT("Mudas: %d | G planta no topo de um bloco de solo"), SaplingCount),
         FString::Printf(TEXT("Equipado: %s | 5 Mao, 6 Machado, 7 Picareta, 8 Pa, 9 Enxada"), ToolLabel(EquippedTool)),
         FString::Printf(TEXT("J Machado | 2 madeiras + 1 rocha | %s"), bHasAxe ? TEXT("fabricado") : TEXT("disponivel para fabricar")),
@@ -1303,6 +1306,11 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     }
 
     UpdateInventoryControls(*Player);
+    if (Player->WasInputKeyJustPressed(EKeys::F) && BerryCount > 0 && Character->EatBerry())
+    {
+        --BerryCount;
+        ESTRATOS_DEBUG(TEXT("event=eat_berry remaining=%d"), BerryCount);
+    }
     UpdateSaplings(*Character, DeltaSeconds);
     if (GEngine)
     {
@@ -1380,6 +1388,14 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         if (WriteBlock(Position, Block::Air))
         {
             if (EffectiveTool() != estratos::Tool::Hand) { WearTool(); }
+            if (Removed == Block::Leaves &&
+                estratos::SampleTerrain(Position.x, Position.y, static_cast<uint32>(Seed) ^
+                    static_cast<uint32>(Position.z) * 0x9e3779b9u) % 4u == 0 &&
+                BerryCount < TNumericLimits<int32>::Max())
+            {
+                ++BerryCount;
+                ESTRATOS_DEBUG(TEXT("event=berry_collect balance=%d"), BerryCount);
+            }
             using estratos::Resource;
             const auto Drop = estratos::BlockDrop(Removed, Position, static_cast<uint32>(Seed));
             switch (Drop)

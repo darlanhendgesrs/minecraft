@@ -111,8 +111,8 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 
 | ID | Entrega |
 | --- | --- |
-| F168 | Saturação alimentar |
-| F169 | Energia por atividade |
+| F168 | Saturação alimentar · reserva absorve o gasto antes da fome, Play pendente |
+| F169 | Energia por atividade · corrida e natação consomem energia, Play pendente |
 | F172 | Dano de queda · implementado, Play pendente |
 | F173 | Afogamento · implementado, Play pendente |
 | F174 | Oxigênio · implementado, Play pendente |
@@ -120,7 +120,7 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | F177 | Dano por frio · implementado, Play pendente |
 | F178 | Morte · implementado, Play pendente |
 | F179 | Renascimento · implementado, Play pendente |
-| F190 | Descanso |
+| F190 | Descanso · recuperação parado em solo seco, Play pendente |
 
 ## Lote 14 · Living Entities — fauna
 

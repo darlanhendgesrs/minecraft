@@ -9,6 +9,35 @@ struct SurvivalVitals {
     static constexpr double MaxAir = 12.0;
     double health = MaxHealth;
     double air = MaxAir;
+    double food = 100.0;
+    double saturation = 20.0;
+    double energy = 100.0;
+
+    bool CanSprint(bool alreadySprinting) const {
+        return food > 5.0 && energy > (alreadySprinting ? 0.0 : 15.0);
+    }
+
+    bool EatBerry() {
+        if (IsDead() || (food >= 100.0 && saturation >= 30.0)) { return false; }
+        food = std::min(100.0, food + 12.0);
+        saturation = std::min(30.0, saturation + 6.0);
+        return true;
+    }
+
+    void TickActivity(bool moving, bool strenuous, bool resting, double seconds) {
+        if (seconds <= 0.0 || IsDead()) { return; }
+        const double rate = strenuous ? .50 : moving ? .17 : .075;
+        const double cost = rate * seconds;
+        const double effectiveCost = std::max(0.0, cost - saturation);
+        const double starving = std::max(0.0, effectiveCost - food) / rate;
+        saturation = std::max(0.0, saturation - cost);
+        food = std::max(0.0, food - effectiveCost);
+        Damage(starving * 3.0);
+        energy = std::clamp(energy + seconds * (strenuous ? -12.0 : resting ? 16.0 : 6.0), 0.0, 100.0);
+        if (resting && food >= 75.0 && air == MaxAir && !IsChilled()) {
+            health = std::min(MaxHealth, health + seconds * 2.0);
+        }
+    }
 
     void TickBreathing(bool submerged, double seconds) {
         if (seconds <= 0.0) { return; }
