@@ -212,4 +212,8 @@ int main() {
     assert(snow.Get({239, 0, peak - 1}) == preSnow.Get({239, 0, peak - 1}));
     assert(!IsSnowyHighland(239, SnowLine - 1, SnowTerrainRevision));
     assert(!IsSnowyHighland(480, SnowLine + 1, SnowTerrainRevision));
+    assert(RiverCurrentStrength(waterways, {256, center, WaterSurfaceZ}, seed, WaterwaysTerrainRevision) == 1.0);
+    assert(RiverCurrentStrength(waterways, {LakeCenterX, center, WaterSurfaceZ}, seed, WaterwaysTerrainRevision) == 0.0);
+    assert(RiverCurrentStrength(waterways, {256, center, WaterSurfaceZ + 1}, seed, WaterwaysTerrainRevision) == 0.0);
+    assert(RiverCurrentStrength(waterways, {256, center, WaterSurfaceZ}, seed, ValleyTerrainRevision) == 0.0);
 }

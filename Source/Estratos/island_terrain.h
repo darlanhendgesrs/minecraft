@@ -157,6 +157,16 @@ constexpr int RiverStartX = 248;
 constexpr int LakeCenterX = 320;
 constexpr int WaterSurfaceZ = 1;
 
+inline double RiverCurrentStrength(const VoxelWorld& world, Cell feet, std::uint32_t seed, int revision) {
+    if (revision < WaterwaysTerrainRevision || feet.x < RiverStartX ||
+        std::abs(static_cast<std::int64_t>(feet.y) - ValleyCenterY(seed)) > 1 ||
+        feet.z != WaterSurfaceZ || world.Get(feet) != Block::Water) {
+        return 0.0;
+    }
+    const auto distance = std::abs(static_cast<std::int64_t>(feet.x) - LakeCenterX);
+    return std::clamp((distance - 8.0) / 10.0, 0.0, 1.0);
+}
+
 inline int WaterwayBedCeiling(int x, int y, std::uint32_t seed) {
     // The lake widens the river channel and deepens near its center.
     const auto distanceToLake = std::abs(static_cast<std::int64_t>(x) - LakeCenterX);

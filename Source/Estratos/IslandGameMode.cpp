@@ -1121,6 +1121,15 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         if (bAuditFrontier) { TickFrontierAudit(nullptr, DeltaSeconds); }
         return;
     }
+    const FVector Position = Character->GetActorLocation();
+    const double FeetOffset = Character->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - 5.0;
+    const Cell Feet = CellAt(Position - FVector(0, 0, FeetOffset));
+    const double Current = estratos::RiverCurrentStrength(Voxels, Feet, static_cast<uint32>(Seed), TerrainRevision);
+    if (Current > 0.0 && DeltaSeconds > 0.f)
+    {
+        constexpr double CurrentSpeed = 85.0; // Unreal units per second, east along the channel.
+        Character->AddActorWorldOffset(FVector(CurrentSpeed * Current * DeltaSeconds, 0, 0), true);
+    }
     UpdateClouds(Character->GetActorLocation());
     UpdateSwampFog(Character->GetActorLocation().X);
     const FIntVector PlayerChunk = ChunkOrigin(CellAt(Character->GetActorLocation()));

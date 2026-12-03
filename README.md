@@ -131,7 +131,7 @@ F007: pré-geração em segundo plano implementada; Play confirmado, captura do 
 
 **Vales (revisão 8).** A região montanhosa ganha um vale seco que abre gradualmente a partir de X=224, com o centro entre Y=32 e Y=39 conforme a semente. A rota central continua livre e saves anteriores preservam o relevo.
 
-**Rios e lagos (revisão 9).** O vale a leste ganha um rio a partir de X=248 e um lago conectado em X=320. A água tem uma malha própria sem colisão e permite construir no local. Ao minerar uma abertura ao lado ou abaixo da água, ela ocupa a abertura e cai até oito células vazias, parando no primeiro bloco ocupado. A água resultante é gravada no save. Correntes contínuas, drenagem e natação seguem pendentes. Saves anteriores preservam o vale seco.
+**Rios e lagos (revisão 9).** O vale a leste ganha um rio a partir de X=248 e um lago conectado em X=320. A água tem uma malha própria sem colisão e permite construir no local. Ao minerar uma abertura ao lado ou abaixo da água, ela ocupa a abertura e cai até oito células vazias, parando no primeiro bloco ocupado. A água resultante é gravada no save. A corrente do canal empurra o jogador para leste quando ele pisa na água. Ela perde força perto do centro do lago. Drenagem e natação seguem pendentes. Saves anteriores preservam o vale seco.
 
 **Oceano e ravina (revisão 10).** A costa oeste começa em X=-72 e o fundo do oceano desce gradualmente. Uma ravina seca com até sete blocos de profundidade corta as montanhas entre X=224 e X=288, centrada entre Y=-31 e Y=-24 conforme a semente. A revisão preserva o rio e o lago.
 
