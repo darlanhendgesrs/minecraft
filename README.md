@@ -362,3 +362,8 @@ Pressione **Q** mirando no topo de um canteiro em crescimento para gastar uma mu
 ### Cultivo de raízes
 
 Prepare a turfa do pântano com a enxada (**T**) para obter a primeira raiz. Use **Z** mirando no topo de um canteiro para plantar. As raízes amadurecem em 60 segundos com o chunk visível, ou em 30 segundos com irrigação. **Q** aplica adubo. Quando aparecer a raiz laranja, use **Z** para colher quatro unidades. **V** come uma raiz. O estoque e os canteiros ficam no save.
+
+
+### Acampamento de exploração
+
+Em mundos da revisão 15, procure dois abrigos nos campos a leste, entre **X=403 e X=423**. A semente coloca o acampamento em **Y=8** ou **Y=-8**. Um abrigo tem uma bancada de reparo e o outro tem um cristal exposto. Os blocos podem ser minerados ou alterados e seguem as regras normais do save. Mundos das revisões anteriores mantêm o terreno original.

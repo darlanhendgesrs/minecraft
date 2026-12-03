@@ -175,7 +175,7 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | F289 | Galerias abandonadas |
 | F290 | Salas subterrâneas |
 | F298 | Conjuntos subterrâneos |
-| F300 | Acampamentos |
+| F300 | Acampamentos · abrigos com bancada e iluminação nos campos, Play pendente |
 | F301 | Habitantes |
 | F302 | Ofícios |
 | F303 | Estação de trabalho de NPC |

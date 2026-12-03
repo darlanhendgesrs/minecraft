@@ -236,4 +236,21 @@ int main() {
         }
     }
     assert(shortTrunks > 0 && tallTrunks > 0);
+    for (const auto campSeed : {0u, seed, 9999u}) {
+        const int centerY = CampCenterY(campSeed);
+        const int originY = centerY > 0 ? 0 : -VoxelWorld::ChunkSize;
+        const int floor = HighlandPlainSurface + 1;
+        VoxelWorld camp;
+        for (int x : {416, 400}) {
+            VisitFrontierColumn(x, originY, campSeed, [&](Cell cell, Block block) {
+                camp.Set(cell, block);
+            }, CampTerrainRevision);
+        }
+        assert(camp.Get({403, centerY, floor}) == Block::Slate);
+        assert(camp.Get({403, centerY, floor + 1}) == Block::Air);
+        assert(camp.Get({403, centerY, floor + 4}) == Block::Planks);
+        assert(camp.Get({406, centerY, floor + 1}) == Block::Workbench);
+        assert(camp.Get({422, centerY, floor + 1}) == Block::Crystal);
+        assert(generate(400, originY, VariedGroveTerrainRevision).Get({406, centerY, floor + 1}) == Block::Air);
+    }
 }
