@@ -72,6 +72,14 @@ const TCHAR* MaterialLabel(Block Material)
 {
     switch (Material)
     {
+        case Block::Wire: return TEXT("Condutor");
+        case Block::SwitchOff: return TEXT("Interruptor");
+        case Block::PulseButton: return TEXT("Botao");
+        case Block::PressureSensor: return TEXT("Sensor");
+        case Block::SignalRepeater: return TEXT("Repetidor de circuito");
+        case Block::AndGate: return TEXT("Porta E");
+        case Block::LampOff: return TEXT("Lampada");
+        case Block::CircuitClock: return TEXT("Relogio de circuito");
         case Block::Crystal: return TEXT("Cristal");
         case Block::Bark: return TEXT("Madeira");
         case Block::Planks: return TEXT("Tabuas");
@@ -246,7 +254,7 @@ AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>
     {
         const auto* Source = Quads.FindByPredicate([](const estratos::VoxelQuad& Quad)
         {
-            return Quad.material == Block::CrystalOre || Quad.material == Block::Crystal;
+            return Quad.material == Block::LampOn || Quad.material == Block::CrystalOre || Quad.material == Block::Crystal;
         });
         if (Source)
         {
@@ -260,7 +268,7 @@ AActor* SpawnChunk(UWorld& World, Cell Origin, const TArray<estratos::VoxelQuad>
             Light->SetRelativeLocation((FaceCenter + Normal * .18) * CellSize);
             Light->SetAttenuationRadius(320.f);
             Light->SetIntensity(340.f);
-            Light->SetLightColor(FColor(86, 169, 255));
+            Light->SetLightColor(Source->material == Block::LampOn ? FColor(255, 197, 89) : FColor(86, 169, 255));
             Light->SetCastShadows(false);
             Light->RegisterComponent();
         }
@@ -455,7 +463,10 @@ void AIslandGameMode::LoadProgress()
     {
         if (estratos::IsKnownBlock(Edit.Value))
         {
-            Voxels.Set({Edit.Key.X, Edit.Key.Y, Edit.Key.Z}, static_cast<Block>(Edit.Value));
+            const Cell Target{Edit.Key.X, Edit.Key.Y, Edit.Key.Z};
+            const Block Material = static_cast<Block>(Edit.Value);
+            Voxels.Set(Target, Material);
+            if (estratos::IsCircuit(Material)) { Signals.emplace(Target, 0); }
         }
     }
 }
@@ -517,7 +528,63 @@ bool AIslandGameMode::WriteBlock(Cell Position, Block Material)
     if (!Voxels.Set(Position, Material)) { return false; }
     ESTRATOS_DEBUG(TEXT("event=voxel_edit x=%d y=%d z=%d before=%d after=%d"),
         Position.x, Position.y, Position.z, static_cast<int32>(Before), static_cast<int32>(Material));
-    Edits.Add(FIntVector(Position.x, Position.y, Position.z), static_cast<int32>(Material));
+    const FIntVector Key(Position.x, Position.y, Position.z);
+    Edits.Add(Key, static_cast<int32>(Material));
+    if (estratos::IsCircuit(Material)) { Signals.try_emplace(Position, 0); }
+    else if (estratos::IsCircuit(Before)) { Signals.erase(Position); ButtonUntil.Remove(Key); }
+    return true;
+}
+
+void AIslandGameMode::UpdateCircuit(Cell Feet, float DeltaSeconds)
+{
+    if (Signals.empty()) { CircuitElapsed = 0.f; return; }
+    CircuitElapsed += DeltaSeconds;
+    if (CircuitElapsed < .2f) { return; }
+    CircuitElapsed = FMath::Fmod(CircuitElapsed, .2f);
+    const double Now = GetWorld()->GetTimeSeconds();
+    auto Next = estratos::StepCircuit(Voxels, Signals, [&](Cell Target, Block Source)
+    {
+        if (Source == Block::PressureSensor)
+        {
+            return Feet.x == Target.x && Feet.y == Target.y && Feet.z == Target.z + 1;
+        }
+        if (Source == Block::CircuitClock) { return FMath::Fmod(Now, 6.0) < 3.0; }
+        const auto* Until = ButtonUntil.Find(FIntVector(Target.x, Target.y, Target.z));
+        return Until && Now < *Until;
+    });
+    Signals.swap(Next);
+    TSet<FIntVector> ChangedChunks;
+    for (const auto& [Target, Level] : Signals)
+    {
+        const Block Material = Voxels.Get(Target);
+        if (Material != Block::LampOff && Material != Block::LampOn) { continue; }
+        if (WriteBlock(Target, Level > 0 ? Block::LampOn : Block::LampOff))
+        {
+            ChangedChunks.Add(ChunkOrigin(Target));
+        }
+    }
+    for (const auto& Chunk : ChangedChunks) { RebuildChunk(Chunk); }
+}
+
+bool AIslandGameMode::UseCircuit(Cell Target)
+{
+    auto Found = Signals.find(Target);
+    if (Found == Signals.end()) { return false; }
+    const Block Material = Voxels.Get(Target);
+    if (Material == Block::SwitchOff || Material == Block::SwitchOn)
+    {
+        WriteBlock(Target, Material == Block::SwitchOff ? Block::SwitchOn : Block::SwitchOff);
+        RefreshCell(Target);
+    }
+    else if (Material == Block::PulseButton)
+    {
+        ButtonUntil.Add(FIntVector(Target.x, Target.y, Target.z), GetWorld()->GetTimeSeconds() + 2.0);
+    }
+    if (GEngine)
+    {
+        GEngine->AddOnScreenDebugMessage(8, 2.f, FColor::Cyan,
+            FString::Printf(TEXT("Sinal atual: %d / %d"), Found->second, estratos::MaxSignal));
+    }
     return true;
 }
 
@@ -1127,6 +1194,11 @@ void AIslandGameMode::UpdateInventoryControls(APlayerController& Player)
     if (Player.WasInputKeyJustPressed(EKeys::Three)) { SelectedBlock = Block::Bark; }
     if (Player.WasInputKeyJustPressed(EKeys::Four)) { SelectedBlock = Block::Planks; }
     if (Player.WasInputKeyJustPressed(EKeys::Zero)) { SelectedBlock = Block::Workbench; }
+    if (Player.WasInputKeyJustPressed(EKeys::O))
+    {
+        CircuitSelection = (CircuitSelection + 1) % UE_ARRAY_COUNT(estratos::CircuitPalette);
+        SelectedBlock = estratos::CircuitPalette[CircuitSelection];
+    }
     const int32 Scroll = int32(Player.WasInputKeyJustPressed(EKeys::MouseScrollUp)) -
         int32(Player.WasInputKeyJustPressed(EKeys::MouseScrollDown));
     if (Scroll != 0)
@@ -1477,6 +1549,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     }
 
     UpdateInventoryControls(*Player);
+    UpdateCircuit(Feet, DeltaSeconds);
     UpdateCampTrade(*Player, Character->GetActorLocation());
     if (Player->WasInputKeyJustPressed(EKeys::F))
     {
@@ -1557,6 +1630,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
     if (bOpen)
     {
         const Cell Cache = CellAt(Hit.ImpactPoint - Hit.ImpactNormal);
+        if (UseCircuit(Cache)) { return; }
         constexpr int LootCrystals = 2;
         constexpr int LootBerries = 4;
         if (Voxels.Get(Cache) == Block::SupplyCache &&

@@ -49,6 +49,7 @@ void VisitMergedChunkFaces(const VoxelWorld& world, Cell origin, Visitor visit, 
     constexpr int size = VoxelWorld::ChunkSize;
     // One mask per axis, direction and slice. Each cell belongs to at most one quad.
     constexpr int blockCount = static_cast<int>(BlockCatalog.size());
+    static_assert(blockCount * 6 <= 256, "Face keys must fit in one byte");
     std::array<std::uint8_t, 6 * size * size * size> masks{};
     const auto at = [&masks](int axis, int side, int slice, int u, int v) -> std::uint8_t& {
         return masks[((axis * 2 + side) * size + slice) * size * size + v * size + u];

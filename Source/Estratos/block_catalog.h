@@ -8,7 +8,8 @@ namespace estratos {
 
 enum class Block : std::uint8_t {
     Air = 0, Shale = 1, Crystal = 2, Bark = 3, Leaves = 4,
-    Grass = 5, Slate = 6, CrystalOre = 7, PaleBark = 8, NeedleLeaves = 9, MeadowTuft = 10, MeadowFlower = 11, Water = 12, Sand = 13, DryGrass = 14, Peat = 15, DesertPlant = 16, SwampFungus = 17, Snow = 18, TilledSoil = 19, Planks = 20, Workbench = 21, BerrySeedling = 22, BerryGrowing = 23, BerryRipe = 24, CerealSeedling = 25, CerealGrowing = 26, CerealRipe = 27, RootSeedling = 28, RootGrowing = 29, RootRipe = 30, SupplyCache = 31
+    Grass = 5, Slate = 6, CrystalOre = 7, PaleBark = 8, NeedleLeaves = 9, MeadowTuft = 10, MeadowFlower = 11, Water = 12, Sand = 13, DryGrass = 14, Peat = 15, DesertPlant = 16, SwampFungus = 17, Snow = 18, TilledSoil = 19, Planks = 20, Workbench = 21, BerrySeedling = 22, BerryGrowing = 23, BerryRipe = 24, CerealSeedling = 25, CerealGrowing = 26, CerealRipe = 27, RootSeedling = 28, RootGrowing = 29, RootRipe = 30, SupplyCache = 31,
+    Wire = 32, SwitchOff = 33, SwitchOn = 34, PulseButton = 35, PressureSensor = 36, SignalRepeater = 37, AndGate = 38, LampOff = 39, LampOn = 40, CircuitClock = 41
 };
 
 enum class Tool : int { Hand, Axe, Pickaxe, Shovel, Hoe };
@@ -25,7 +26,7 @@ struct BlockDefinition {
     std::array<float, 3> color;
 };
 
-inline constexpr std::array<BlockDefinition, 32> BlockCatalog{{
+inline constexpr std::array<BlockDefinition, 42> BlockCatalog{{
     {Block::Air,        false, Resource::None,    1, 0.0,  Tool::Hand,    0.0,  {0, 0, 0}},
     {Block::Shale,      true,  Resource::Rock,    1, 1.1,  Tool::Pickaxe, .35,  {.28f, .52f, .34f}},
     {Block::Crystal,    true,  Resource::Crystal, 1, 1.65, Tool::Pickaxe, .55,  {.16f, .75f, .95f}},
@@ -57,7 +58,17 @@ inline constexpr std::array<BlockDefinition, 32> BlockCatalog{{
     {Block::RootSeedling, false, Resource::None, 1, 0, Tool::Hand, 0, {.29f, .54f, .19f}},
     {Block::RootGrowing, false, Resource::None, 1, 0, Tool::Hand, 0, {.15f, .55f, .27f}},
     {Block::RootRipe, false, Resource::None, 1, 0, Tool::Hand, 0, {.89f, .32f, .11f}},
-    {Block::SupplyCache, true, Resource::None, 1, .8, Tool::Axe, .35, {.75f, .51f, .16f}}
+    {Block::SupplyCache, true, Resource::None, 1, .8, Tool::Axe, .35, {.75f, .51f, .16f}},
+    {Block::Wire, true, Resource::Rock, 1, .6, Tool::Pickaxe, .25, {.37f,.14f,.12f}},
+    {Block::SwitchOff, true, Resource::Rock, 1, .6, Tool::Pickaxe, .25, {.29f,.30f,.34f}},
+    {Block::SwitchOn, true, Resource::Rock, 1, .6, Tool::Pickaxe, .25, {.16f,.66f,.30f}},
+    {Block::PulseButton, true, Resource::Rock, 1, .6, Tool::Pickaxe, .25, {.46f,.31f,.18f}},
+    {Block::PressureSensor, true, Resource::Rock, 1, .6, Tool::Pickaxe, .25, {.20f,.48f,.54f}},
+    {Block::SignalRepeater, true, Resource::Rock, 1, .6, Tool::Pickaxe, .25, {.57f,.34f,.23f}},
+    {Block::AndGate, true, Resource::Rock, 1, .6, Tool::Pickaxe, .25, {.46f,.25f,.56f}},
+    {Block::LampOff, true, Resource::Rock, 1, .6, Tool::Pickaxe, .25, {.36f,.33f,.24f}},
+    {Block::LampOn, true, Resource::Rock, 1, .6, Tool::Pickaxe, .25, {1.f,.82f,.29f}},
+    {Block::CircuitClock, true, Resource::Rock, 1, .6, Tool::Pickaxe, .25, {.23f,.59f,.69f}}
 }};
 
 constexpr bool IsMeadowPlant(Block block) {

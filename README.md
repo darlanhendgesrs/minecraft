@@ -389,3 +389,12 @@ Na revisão 17, a segunda sala tem um baú de suprimentos em **X=131, Y=7**. Mir
 ### Assentamento dos campos
 
 A revisão 18 acrescenta duas casas e uma praça junto ao caminho de ardósia em **X=438–446, Y=-32 a 15**, a leste do acampamento. A praça tem uma bancada de reparo e um cristal exposto. As construções são geradas por lotes e podem ser editadas como os demais blocos. Mundos anteriores mantêm seu terreno.
+
+
+### Circuitos de automação
+
+Pressione **O** para alternar entre as peças e use o botão direito para instalar por **1 rocha**. Encoste as peças pelas faces. **E** alterna o interruptor, dispara o botão por dois segundos ou consulta o sinal da peça. O sensor liga quando o jogador pisa nele, e o relógio alterna entre três segundos ligado e três desligado.
+
+O sinal vai de 0 a 15, com perda de um nível por condutor. O repetidor recebe do oeste e envia sinal 15 para leste. A porta **E** recebe do oeste e do norte e só transmite para leste com as duas entradas ligadas. A lâmpada acende ao receber sinal. As peças e os interruptores ficam no save. O pulso do botão e a fase do relógio são estados da sessão.
+
+No Play, conecte um interruptor, dois condutores e uma lâmpada. Depois acrescente um repetidor e uma porta **E** e confira as direções e as entradas usando a bússola.

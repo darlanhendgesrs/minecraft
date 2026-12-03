@@ -201,16 +201,16 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 
 | ID | Entrega |
 | --- | --- |
-| F331 | Rede de energia |
-| F332 | Condutores |
-| F333 | Nível de sinal |
-| F334 | Interruptor |
-| F335 | Botão temporário |
-| F336 | Sensor de pressão |
-| F338 | Repetição de sinal |
-| F340 | Portas lógicas |
-| F347 | Lâmpada controlada |
-| F348 | Relógio de circuito |
+| F331 | Rede de energia · circuito básico, Play pendente |
+| F332 | Condutores · circuito básico, Play pendente |
+| F333 | Nível de sinal · circuito básico, Play pendente |
+| F334 | Interruptor · circuito básico, Play pendente |
+| F335 | Botão temporário · circuito básico, Play pendente |
+| F336 | Sensor de pressão · circuito básico, Play pendente |
+| F338 | Repetição de sinal · circuito básico, Play pendente |
+| F340 | Portas lógicas · circuito básico, Play pendente |
+| F347 | Lâmpada controlada · circuito básico, Play pendente |
+| F348 | Relógio de circuito · circuito básico, Play pendente |
 
 ## Lote 20 · Multiplayer & Extensibility — base cooperativa
 

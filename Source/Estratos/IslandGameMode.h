@@ -8,6 +8,7 @@
 #include "island_terrain.h"
 #include "GameFramework/GameModeBase.h"
 #include "voxel_faces.h"
+#include "voxel_circuits.h"
 #include "IslandGameMode.generated.h"
 
 enum class ExplorationWaypoint { Post, Cave, Camp, Gallery };
@@ -101,6 +102,12 @@ private:
     TMap<FIntVector, int32> Edits;
     void LoadProgress();
     void SaveProgress(const FVector& Position) const;
+    estratos::CircuitSignals Signals;
+    TMap<FIntVector, double> ButtonUntil;
+    float CircuitElapsed = 0.f;
+    int32 CircuitSelection = -1;
+    void UpdateCircuit(estratos::Cell Feet, float DeltaSeconds);
+    bool UseCircuit(estratos::Cell Target);
     bool WriteBlock(estratos::Cell Cell, estratos::Block Block);
     struct FFrontierBlock
     {
