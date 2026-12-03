@@ -26,6 +26,7 @@ public:
     bool HasCaveWaypoint() const { return TerrainRevision >= 3; }
     bool IsCaveWaypointSelected() const { return bCaveWaypoint; }
 
+    bool IsWaterAt(const FVector& Position) const;
     bool IsInventoryOpen() const { return bInventoryOpen; }
     TArray<FString> DescribeInventory() const;
 

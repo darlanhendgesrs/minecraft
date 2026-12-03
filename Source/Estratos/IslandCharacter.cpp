@@ -1,4 +1,6 @@
 #include "IslandCharacter.h"
+#include "IslandGameMode.h"
+#include "Engine/World.h"
 
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -27,6 +29,7 @@ AIslandCharacter::AIslandCharacter()
 
     auto* Movement = GetCharacterMovement();
     Movement->MaxWalkSpeed = WalkSpeed;
+    Movement->MaxFlySpeed = 280.f;
     Movement->MaxWalkSpeedCrouched = CrouchSpeed;
     Movement->CrouchedHalfHeight = 46.f;
     Movement->GetNavAgentPropertiesRef().bCanCrouch = true;
@@ -45,6 +48,55 @@ void AIslandCharacter::Tick(float DeltaSeconds)
     auto* Player = Cast<APlayerController>(GetController());
     if (!Player) { return; }
 
+    auto* Movement = GetCharacterMovement();
+    if (RespawnSeconds > 0.f)
+    {
+        RespawnSeconds -= DeltaSeconds;
+        if (RespawnSeconds <= 0.f)
+        {
+            SetActorLocation(FVector(50, 50, 320), false, nullptr, ETeleportType::ResetPhysics);
+            Vitals = {};
+            Movement->SetMovementMode(MOVE_Falling);
+            if (bLogLocomotion) { UE_LOG(LogTemp, Display, TEXT("ESTRATOS_DEBUG event=player_respawn")); }
+        }
+        return;
+    }
+
+    const FVector Position = GetActorLocation();
+    const auto* Game = GetWorld()->GetAuthGameMode<AIslandGameMode>();
+    const bool bInWater = Game && Game->IsWaterAt(Position - FVector(0, 0, 45));
+    const bool bHeadUnderwater = Game && Game->IsWaterAt(Eyes->GetComponentLocation());
+    Vitals.TickBreathing(bHeadUnderwater, DeltaSeconds);
+    Vitals.TickCold(Game && Game->IsSnowing() && Game->GetVisiblePrecipitation() > .1, DeltaSeconds);
+    if (bInWater != bSwimmingInVoxels)
+    {
+        bSwimmingInVoxels = bInWater;
+        Movement->StopMovementImmediately();
+        Movement->SetMovementMode(bInWater ? MOVE_Flying : MOVE_Falling);
+        bTrackingFall = false;
+        if (bLogLocomotion)
+        {
+            UE_LOG(LogTemp, Display, TEXT("ESTRATOS_DEBUG event=swim active=%d"), bInWater ? 1 : 0);
+        }
+    }
+
+    if (Movement->IsFalling() && !bInWater)
+    {
+        PeakFallZ = bTrackingFall ? FMath::Max(PeakFallZ, Position.Z) : Position.Z;
+        bTrackingFall = true;
+    }
+    else if (bTrackingFall)
+    {
+        if (Movement->IsMovingOnGround()) { Vitals.Land(PeakFallZ - Position.Z); }
+        bTrackingFall = false;
+    }
+
+    if (Vitals.IsDead() || Position.Z < -1200.f)
+    {
+        BeginRespawn();
+        return;
+    }
+
     float MouseX = 0.f;
     float MouseY = 0.f;
     Player->GetInputMouseDelta(MouseX, MouseY);
@@ -53,9 +105,8 @@ void AIslandCharacter::Tick(float DeltaSeconds)
 
     const FRotator Yaw(0, Player->GetControlRotation().Yaw, 0);
     const auto Held = [Player](const FKey& Key) { return Player->IsInputKeyDown(Key) ? 1.f : 0.f; };
-    auto* Movement = GetCharacterMovement();
-    const bool bWantsCrouch = Player->IsInputKeyDown(EKeys::LeftControl) ||
-        Player->IsInputKeyDown(EKeys::RightControl);
+    const bool bWantsCrouch = !bInWater && (Player->IsInputKeyDown(EKeys::LeftControl) ||
+        Player->IsInputKeyDown(EKeys::RightControl));
     if (bWantsCrouch) { Crouch(); }
     else { UnCrouch(); }
 
@@ -78,12 +129,26 @@ void AIslandCharacter::Tick(float DeltaSeconds)
 
     AddMovementInput(Yaw.Vector(), Forward);
     AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y), Held(EKeys::D) - Held(EKeys::A));
-    if (Player->WasInputKeyJustPressed(EKeys::SpaceBar)) { Jump(); }
-    if (!Player->IsInputKeyDown(EKeys::SpaceBar)) { StopJumping(); }
-
-    if (GetActorLocation().Z < -1200.f)
+    if (bInWater)
     {
-        Movement->StopMovementImmediately();
-        SetActorLocation(FVector(50, 50, 320), false, nullptr, ETeleportType::ResetPhysics);
+        const float Up = (bHeadUnderwater ? Held(EKeys::SpaceBar) : 0.f)
+            - FMath::Max(Held(EKeys::LeftControl), Held(EKeys::RightControl));
+        AddMovementInput(FVector::UpVector, Up);
     }
+    else
+    {
+        if (Player->WasInputKeyJustPressed(EKeys::SpaceBar)) { Jump(); }
+        if (!Player->IsInputKeyDown(EKeys::SpaceBar)) { StopJumping(); }
+    }
+}
+
+void AIslandCharacter::BeginRespawn()
+{
+    RespawnSeconds = 1.f;
+    Vitals.health = 0.0;
+    bTrackingFall = false;
+    bSwimmingInVoxels = false;
+    GetCharacterMovement()->StopMovementImmediately();
+    GetCharacterMovement()->DisableMovement();
+    if (bLogLocomotion) { UE_LOG(LogTemp, Display, TEXT("ESTRATOS_DEBUG event=player_death")); }
 }

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "survival_vitals.h"
 #include "IslandCharacter.generated.h"
 
 UCLASS()
@@ -14,7 +15,15 @@ public:
     void BeginPlay() override;
     void Tick(float DeltaSeconds) override;
 
+    const estratos::SurvivalVitals& GetVitals() const { return Vitals; }
+
 private:
+    estratos::SurvivalVitals Vitals;
+    bool bTrackingFall = false;
+    bool bSwimmingInVoxels = false;
+    double PeakFallZ = 0.0;
+    float RespawnSeconds = 0.f;
+    void BeginRespawn();
     UPROPERTY() TObjectPtr<class UCameraComponent> Eyes;
     bool bLogLocomotion = false;
     bool bLastSprinting = false;

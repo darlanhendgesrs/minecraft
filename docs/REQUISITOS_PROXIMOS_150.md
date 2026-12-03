@@ -67,8 +67,8 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | ID | Entrega |
 | --- | --- |
 | F097 | Câmera em terceira pessoa |
-| F102 | Natação |
-| F103 | Mergulho |
+| F102 | Natação · implementado, Play pendente |
+| F103 | Mergulho · implementado, Play pendente |
 | F104 | Escalada de escadas |
 | F105 | Escalada em trepadeiras |
 | F107 | Espaços baixos |
@@ -113,13 +113,13 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | --- | --- |
 | F168 | Saturação alimentar |
 | F169 | Energia por atividade |
-| F172 | Dano de queda |
-| F173 | Afogamento |
-| F174 | Oxigênio |
+| F172 | Dano de queda · implementado, Play pendente |
+| F173 | Afogamento · implementado, Play pendente |
+| F174 | Oxigênio · implementado, Play pendente |
 | F175 | Dano por fogo |
-| F177 | Dano por frio |
-| F178 | Morte |
-| F179 | Renascimento |
+| F177 | Dano por frio · implementado, Play pendente |
+| F178 | Morte · implementado, Play pendente |
+| F179 | Renascimento · implementado, Play pendente |
 | F190 | Descanso |
 
 ## Lote 14 · Living Entities — fauna

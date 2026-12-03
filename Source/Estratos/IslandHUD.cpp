@@ -1,6 +1,7 @@
 #include "IslandHUD.h"
 
 #include "IslandGameMode.h"
+#include "IslandCharacter.h"
 #include "Engine/Canvas.h"
 #include "CollisionQueryParams.h"
 #include "Engine/World.h"
@@ -69,6 +70,16 @@ void AIslandHUD::DrawHUD()
     if (Game)
     {
         DrawPrecipitation(*Game);
+        const auto* Player = GetOwningPlayerController();
+        const auto* Character = Player ? Cast<AIslandCharacter>(Player->GetPawn()) : nullptr;
+        if (Character)
+        {
+            const auto& Vitals = Character->GetVitals();
+            const FString Status = Vitals.IsDead() ? FString(TEXT("Renascendo...")) :
+                FString::Printf(TEXT("Vida %d  |  Ar %.0f s%s"), FMath::CeilToInt32(Vitals.health), Vitals.air,
+                    Vitals.IsChilled() ? TEXT("  |  Frio") : TEXT(""));
+            DrawText(Status, FLinearColor::White, 20.f, Canvas->ClipY - 118.f);
+        }
         DrawNavigation(*Game);
     }
 }

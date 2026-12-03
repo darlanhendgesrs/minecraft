@@ -467,6 +467,11 @@ void AIslandGameMode::SaveProgress(const FVector& Position) const
     }
 }
 
+bool AIslandGameMode::IsWaterAt(const FVector& Position) const
+{
+    return Voxels.Get(CellAt(Position)) == Block::Water;
+}
+
 bool AIslandGameMode::WriteBlock(Cell Position, Block Material)
 {
     const Block Before = Voxels.Get(Position);
@@ -1121,6 +1126,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         if (bAuditFrontier) { TickFrontierAudit(nullptr, DeltaSeconds); }
         return;
     }
+    if (Character->GetVitals().IsDead()) { return; }
     const FVector Position = Character->GetActorLocation();
     const double FeetOffset = Character->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - 5.0;
     const Cell Feet = CellAt(Position - FVector(0, 0, FeetOffset));

@@ -131,7 +131,7 @@ F007: pré-geração em segundo plano implementada; Play confirmado, captura do 
 
 **Vales (revisão 8).** A região montanhosa ganha um vale seco que abre gradualmente a partir de X=224, com o centro entre Y=32 e Y=39 conforme a semente. A rota central continua livre e saves anteriores preservam o relevo.
 
-**Rios e lagos (revisão 9).** O vale a leste ganha um rio a partir de X=248 e um lago conectado em X=320. A água tem uma malha própria sem colisão e permite construir no local. Ao minerar uma abertura ao lado ou abaixo da água, ela ocupa a abertura e cai até oito células vazias, parando no primeiro bloco ocupado. A água resultante é gravada no save. A corrente do canal empurra o jogador para leste quando ele pisa na água. Ela perde força perto do centro do lago. Drenagem e natação seguem pendentes. Saves anteriores preservam o vale seco.
+**Rios e lagos (revisão 9).** O vale a leste ganha um rio a partir de X=248 e um lago conectado em X=320. A água tem uma malha própria sem colisão e permite construir no local. Ao minerar uma abertura ao lado ou abaixo da água, ela ocupa a abertura e cai até oito células vazias, parando no primeiro bloco ocupado. A água resultante é gravada no save. A corrente do canal empurra o jogador para leste quando ele pisa na água. Ela perde força perto do centro do lago. A drenagem segue pendente. Saves anteriores preservam o vale seco.
 
 **Oceano e ravina (revisão 10).** A costa oeste começa em X=-72 e o fundo do oceano desce gradualmente. Uma ravina seca com até sete blocos de profundidade corta as montanhas entre X=224 e X=288, centrada entre Y=-31 e Y=-24 conforme a semente. A revisão preserva o rio e o lago.
 
@@ -314,3 +314,11 @@ Segure Shift e avance para correr. Segure Ctrl para agachar. O personagem anda m
 ### Expansão em quatro direções
 
 Mundos novos usam a revisão 4. A partir da ilha inicial, o terreno continua também para norte, sul e oeste. A expansão a leste e o vão original até o posto são preservados. Os saves das revisões 1 a 3 continuam com o terreno anterior.
+
+
+### Pacote de locomoção e sobrevivência
+
+- Na água, use WASD para nadar, Espaço para subir e Ctrl para mergulhar. O HUD mostra vida e oxigênio. Após 12 segundos submerso, começa o dano por afogamento. Voltar à superfície recupera o ar.
+- Quedas acima de quatro blocos causam dano ao tocar o chão. Em áreas altas, 15 segundos exposto à neve forte começam a causar dano por frio. Abrigo e tempo seco reduzem a exposição.
+- A morte interrompe a movimentação. Após um segundo, o personagem volta ao ponto inicial com vida e ar cheios e mantém o inventário. Vida, ar e exposição são estados da sessão.
+- No Play, valide a natação e o mergulho no lago em X=320, a recuperação de ar na superfície, o dano por queda em chão seco, o frio durante a neve e o retorno ao ponto inicial.
