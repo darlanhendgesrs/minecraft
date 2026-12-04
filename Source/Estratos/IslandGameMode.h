@@ -9,6 +9,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "voxel_faces.h"
 #include "voxel_circuits.h"
+#include "footstep_audio.h"
 #include "IslandGameMode.generated.h"
 
 enum class ExplorationWaypoint { Post, Cave, Camp, Gallery };
@@ -81,10 +82,13 @@ private:
     void UpdateThunder(double ElapsedSeconds);
     void UpdateFootsteps(const class AIslandCharacter& Character, float DeltaSeconds);
     UPROPERTY() TObjectPtr<class UAudioComponent> FootstepAudio;
-    UPROPERTY() TObjectPtr<class USoundAttenuation> FootstepAttenuation;
+    UPROPERTY() TObjectPtr<class UAudioComponent> MiningAudio;
+    UPROPERTY() TObjectPtr<class USoundAttenuation> ImpactAttenuation;
+    double MiningStopTime = 0.0;
+    UAudioComponent* PlayVoxelImpact(const FVector& Origin, estratos::FootstepProfile Profile, float Volume);
     double FootstepStopTime = 0.0;
     double FootstepDistance = 0.0;
-    uint32 FootstepNoise = 1729u;
+    uint32 ImpactNoise = 1729u;
     void PlayThunder();
     bool bSnowing = false;
     bool bShelteredFromRain = false;

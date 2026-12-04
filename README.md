@@ -411,3 +411,7 @@ Abra o inventário com **I** e pressione **;** para fabricar um planador por qua
 ### Passos por superfície
 
 Os passos vêm da posição dos pés, com atenuação pela distância. Pedra, madeira, solo e neve têm timbres distintos, e a frequência dos passos acompanha a velocidade. No Play, caminhe sobre ardósia e tábuas, depois compare com areia e neve. Pare ou pule para conferir a interrupção dos passos.
+
+### Som de mineração
+
+Ao concluir a extração, o impacto sai da face quebrada. Minérios e cristais soam mais agudos, madeira tem um golpe mais grave e os demais materiais seguem o timbre da superfície. Soltar o botão antes de concluir a extração preserva o bloco e não toca o som de quebra.

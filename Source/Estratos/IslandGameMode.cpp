@@ -1019,6 +1019,11 @@ void AIslandGameMode::UpdateFootsteps(const AIslandCharacter& Character, float D
         FootstepAudio->Stop();
         FootstepAudio = nullptr;
     }
+    if (IsValid(MiningAudio.Get()) && Now >= MiningStopTime)
+    {
+        MiningAudio->Stop();
+        MiningAudio = nullptr;
+    }
     const auto* Movement = Character.GetCharacterMovement();
     const double Speed = Movement->Velocity.Size2D();
     if (!Movement->IsMovingOnGround() || Speed < 30.0)
@@ -1036,6 +1041,13 @@ void AIslandGameMode::UpdateFootsteps(const AIslandCharacter& Character, float D
     if (!estratos::DefinitionFor(Surface).solid) { return; }
 
     const auto Profile = estratos::FootstepFor(Surface);
+    if (IsValid(FootstepAudio.Get())) { FootstepAudio->Stop(); }
+    FootstepAudio = PlayVoxelImpact(Origin, Profile, 1.f);
+    FootstepStopTime = Now + Profile.duration + .05;
+}
+
+UAudioComponent* AIslandGameMode::PlayVoxelImpact(const FVector& Origin, estratos::FootstepProfile Profile, float Volume)
+{
     constexpr int32 Rate = 22050;
     constexpr double Tau = 6.283185307179586;
     TArray<int16> Samples;
@@ -1043,8 +1055,8 @@ void AIslandGameMode::UpdateFootsteps(const AIslandCharacter& Character, float D
     double Filtered = 0.0;
     for (int32 Index = 0; Index < Samples.Num(); ++Index)
     {
-        FootstepNoise = FootstepNoise * 1664525u + 1013904223u;
-        const double Noise = static_cast<double>(FootstepNoise >> 16) / 32768.0 - 1.0;
+        ImpactNoise = ImpactNoise * 1664525u + 1013904223u;
+        const double Noise = static_cast<double>(ImpactNoise >> 16) / 32768.0 - 1.0;
         Filtered += Profile.texture * (Noise - Filtered);
         const double Time = static_cast<double>(Index) / Rate;
         const double Fade = 1.0 - Time / Profile.duration;
@@ -1052,24 +1064,22 @@ void AIslandGameMode::UpdateFootsteps(const AIslandCharacter& Character, float D
         const double Tone = std::sin(Tau * Profile.toneHz * Time) * .22;
         Samples[Index] = static_cast<int16>(8500.0 * Attack * Fade * Fade * (Filtered + Tone));
     }
-    if (!FootstepAttenuation)
+    if (!ImpactAttenuation)
     {
-        FootstepAttenuation = NewObject<USoundAttenuation>(this);
-        auto& Settings = FootstepAttenuation->Attenuation;
+        ImpactAttenuation = NewObject<USoundAttenuation>(this);
+        auto& Settings = ImpactAttenuation->Attenuation;
         Settings.bAttenuate = true;
         Settings.bSpatialize = true;
         Settings.AttenuationShapeExtents = FVector(100);
         Settings.FalloffDistance = 900.f;
     }
-    if (IsValid(FootstepAudio.Get())) { FootstepAudio->Stop(); }
     auto* Wave = NewObject<USoundWaveProcedural>(this);
     Wave->SetSampleRate(Rate);
     Wave->NumChannels = 1;
     Wave->Duration = static_cast<float>(Profile.duration);
     Wave->QueueAudio(reinterpret_cast<const uint8*>(Samples.GetData()), Samples.Num() * sizeof(int16));
-    FootstepAudio = UGameplayStatics::SpawnSoundAtLocation(this, Wave, Origin, FRotator::ZeroRotator,
-        1.f, 1.f, 0.f, FootstepAttenuation.Get());
-    FootstepStopTime = Now + Profile.duration + .05;
+    return UGameplayStatics::SpawnSoundAtLocation(this, Wave, Origin, FRotator::ZeroRotator,
+        Volume, 1.f, 0.f, ImpactAttenuation.Get());
 }
 
 void AIslandGameMode::PlayThunder()
@@ -1774,6 +1784,10 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         if (!ContinueMining(Position, Removed, DeltaSeconds)) { return; }
         if (WriteBlock(Position, Block::Air))
         {
+            const auto Profile = estratos::MiningImpactFor(Removed);
+            if (IsValid(MiningAudio.Get())) { MiningAudio->Stop(); }
+            MiningAudio = PlayVoxelImpact(Hit.ImpactPoint, Profile, 1.4f);
+            MiningStopTime = GetWorld()->GetTimeSeconds() + Profile.duration + .05;
             if (EffectiveTool() != estratos::Tool::Hand) { WearTool(); }
             if (Removed == Block::Leaves &&
                 estratos::SampleTerrain(Position.x, Position.y, static_cast<uint32>(Seed) ^

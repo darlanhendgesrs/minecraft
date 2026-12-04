@@ -26,4 +26,18 @@ constexpr FootstepProfile FootstepFor(Block surface) {
     }
 }
 
+constexpr FootstepProfile MiningImpactFor(Block material) {
+    switch (DefinitionFor(material).drop) {
+        case Resource::Crystal:
+        case Resource::Amber: return {.17, 740., .23};
+        case Resource::Wood:
+        case Resource::Planks:
+        case Resource::Workbench: return {.12, 210., .35};
+        default: {
+            const auto surface = FootstepFor(material);
+            return {.11, surface.toneHz * 1.8, surface.texture};
+        }
+    }
+}
+
 }
