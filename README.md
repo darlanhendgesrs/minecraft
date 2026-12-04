@@ -415,3 +415,7 @@ Os passos vêm da posição dos pés, com atenuação pela distância. Pedra, ma
 ### Som de mineração
 
 Ao concluir a extração, o impacto sai da face quebrada. Minérios e cristais soam mais agudos, madeira tem um golpe mais grave e os demais materiais seguem o timbre da superfície. Soltar o botão antes de concluir a extração preserva o bloco e não toca o som de quebra.
+
+### Fragmentos de mineração
+
+Ao concluir a extração, pequenos fragmentos da cor do bloco saem da face atingida, giram e caem antes de desaparecer. Eles não têm colisão nem alteram o inventário. No Play, compare madeira e minério e solte o botão antes de quebrar para conferir que o efeito só aparece após a extração.

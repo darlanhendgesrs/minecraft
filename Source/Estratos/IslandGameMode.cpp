@@ -932,6 +932,55 @@ void AIslandGameMode::UpdateCampTrade(APlayerController& Player, const FVector& 
     if (GEngine) { GEngine->AddOnScreenDebugMessage(12, .2f, FColor::White, Offer); }
 }
 
+void AIslandGameMode::SpawnMiningFragments(const FVector& Impact, const FVector& Normal, Block Material)
+{
+    auto* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+    auto* Base = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (!Cube || !Base) { return; }
+    auto* Tint = UMaterialInstanceDynamic::Create(Base, this);
+    if (!Tint) { return; }
+    const auto& Color = estratos::DefinitionFor(Material).color;
+    Tint->SetVectorParameterValue(TEXT("Color"), FLinearColor(Color[0], Color[1], Color[2]));
+    const FVector Origin = Impact + Normal * 6.0;
+    constexpr int FragmentLimit = 36;
+    for (int Index = 0; Index < 6 && MiningFragments.Num() < FragmentLimit; ++Index)
+    {
+        auto* Actor = GetWorld()->SpawnActor<AStaticMeshActor>();
+        if (!Actor) { continue; }
+        auto* Mesh = Actor->GetStaticMeshComponent();
+        Mesh->SetMobility(EComponentMobility::Movable);
+        Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Mesh->SetCastShadow(false);
+        Mesh->SetStaticMesh(Cube);
+        Mesh->SetMaterial(0, Tint);
+        Actor->SetActorLocation(Origin);
+        Actor->SetActorScale3D(FVector(.05 + .012 * (Index % 3)));
+        const FVector Scatter((Index % 3 - 1) * 90.0, (Index / 3 == 0 ? -1.0 : 1.0) * 75.0,
+            95.0 + Index * 15.0);
+        MiningFragments.Add(FMiningFragment{TWeakObjectPtr<AStaticMeshActor>(Actor), Origin, Normal * 130.0 + Scatter, 0.f});
+    }
+}
+
+void AIslandGameMode::UpdateMiningFragments(float DeltaSeconds)
+{
+    for (int Index = MiningFragments.Num() - 1; Index >= 0; --Index)
+    {
+        auto& Fragment = MiningFragments[Index];
+        Fragment.Age += DeltaSeconds;
+        auto* Actor = Fragment.Actor.Get();
+        if (!Actor || Fragment.Age >= .42f)
+        {
+            if (Actor) { Actor->Destroy(); }
+            MiningFragments.RemoveAtSwap(Index);
+            continue;
+        }
+        const double Time = Fragment.Age;
+        Actor->SetActorLocation(Fragment.Origin + Fragment.Velocity * Time - FVector(0, 0, 490.0 * Time * Time));
+        Actor->SetActorRotation(FRotator(Time * 220.0, Time * 130.0, Time * 160.0));
+    }
+}
+
 void AIslandGameMode::SpawnClouds()
 {
     auto* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
@@ -1547,6 +1596,7 @@ bool AIslandGameMode::ContinueMining(Cell Position, Block Material, float DeltaS
 void AIslandGameMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    UpdateMiningFragments(DeltaSeconds);
     LunarNight = estratos::AdvanceLunarNight(LunarNight, DayPhase - .25, DeltaSeconds);
     DayPhase = estratos::AdvanceDayPhase(DayPhase, DeltaSeconds);
     if (!bAuditFrontier)
@@ -1787,6 +1837,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
             const auto Profile = estratos::MiningImpactFor(Removed);
             if (IsValid(MiningAudio.Get())) { MiningAudio->Stop(); }
             MiningAudio = PlayVoxelImpact(Hit.ImpactPoint, Profile, 1.4f);
+            SpawnMiningFragments(Hit.ImpactPoint, Hit.ImpactNormal, Removed);
             MiningStopTime = GetWorld()->GetTimeSeconds() + Profile.duration + .05;
             if (EffectiveTool() != estratos::Tool::Hand) { WearTool(); }
             if (Removed == Block::Leaves &&

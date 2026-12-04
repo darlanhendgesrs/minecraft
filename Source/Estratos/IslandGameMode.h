@@ -101,6 +101,16 @@ private:
     void UpdateSwampFog(double PlayerX);
     UPROPERTY() TObjectPtr<class UExponentialHeightFogComponent> SwampFog;
     float AppliedFogDensity = 0.f;
+    struct FMiningFragment
+    {
+        TWeakObjectPtr<class AStaticMeshActor> Actor;
+        FVector Origin;
+        FVector Velocity;
+        float Age = 0.f;
+    };
+    TArray<FMiningFragment> MiningFragments;
+    void SpawnMiningFragments(const FVector& Impact, const FVector& Normal, estratos::Block Material);
+    void UpdateMiningFragments(float DeltaSeconds);
     UPROPERTY() TArray<TObjectPtr<class AStaticMeshActor>> Clouds;
     UPROPERTY() TObjectPtr<AActor> CampTrader;
     void SpawnCampTrader();

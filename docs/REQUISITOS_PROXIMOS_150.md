@@ -89,7 +89,7 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | F187 | Portões |
 | F188 | Muros |
 | F189 | Painéis de vidro |
-| F134 | Partículas de mineração |
+| F134 | Partículas de mineração · fragmentos por material ao quebrar o bloco, Play pendente |
 | F135 | Som de mineração · impacto espacial por material ao concluir a extração, Play pendente |
 
 ## Lote 12 · Survival — ferramentas e fabricação
