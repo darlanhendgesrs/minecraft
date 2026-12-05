@@ -427,3 +427,7 @@ A primeira frase instrumental toca cerca de 12 segundos após entrar, e as segui
 ### Retorno visual de interação
 
 Ao segurar o botão esquerdo em um bloco que pode ser minerado, a ferramenta faz um movimento na tela e uma barra junto à mira mostra o avanço. Soltar o botão ou perder o alvo interrompe o efeito. Ao colocar um bloco com o botão direito, a mira pulsa em verde.
+
+### Queda de folhas
+
+Ao cortar troncos ou folhas, as folhas conectadas próximas caem se perderem o caminho até um tronco. O suporte alcança até cinco faces conectadas. A copa que permanece ligada à madeira continua no lugar. As folhas que caem automaticamente não entram no inventário, e sua remoção é gravada com **K**.

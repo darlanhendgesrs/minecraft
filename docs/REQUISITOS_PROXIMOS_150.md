@@ -40,7 +40,7 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | F076 | Fungos · cogumelos decorativos, Play pendente |
 | F077 | Plantas de deserto · cactos decorativos, Play pendente |
 | F078 | Trepadeiras |
-| F080 | Queda de folhas |
+| F080 | Queda de folhas · copa sem suporte cai após corte, Play pendente |
 | F083 | Lua · implementado, Play pendente |
 | F084 | Fases lunares · implementado, Play pendente |
 | F085 | Estrelas · implementado, Play pendente |

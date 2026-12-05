@@ -2,6 +2,7 @@
 #include "voxel_drops.h"
 #include "voxel_light.h"
 #include "voxel_water.h"
+#include "leaf_decay.h"
 #include "voxel_farming.h"
 #include "Async/Async.h"
 #include "IslandCharacter.h"
@@ -843,12 +844,17 @@ void AIslandGameMode::RefreshCell(Cell Position)
 
 void AIslandGameMode::RefreshColumn(Cell Top, int BottomZ)
 {
-    const FIntVector Origin = ChunkOrigin(Top);
+    RefreshRegion(Top, {Top.x, Top.y, BottomZ}, Top);
+}
+
+void AIslandGameMode::RefreshRegion(Cell Edited, Cell Low, Cell High)
+{
+    const FIntVector Origin = ChunkOrigin(Edited);
     RebuildChunk(Origin);
     constexpr int Reach = estratos::CrystalLightLevel + 1;
     constexpr int Size = estratos::VoxelWorld::ChunkSize;
-    const FIntVector Min = ChunkOrigin({Top.x - Reach, Top.y - Reach, BottomZ - Reach});
-    const FIntVector Max = ChunkOrigin({Top.x + Reach, Top.y + Reach, Top.z + Reach});
+    const FIntVector Min = ChunkOrigin({Low.x - Reach, Low.y - Reach, Low.z - Reach});
+    const FIntVector Max = ChunkOrigin({High.x + Reach, High.y + Reach, High.z + Reach});
     for (int Z = Min.Z; Z <= Max.Z; Z += Size)
     {
         for (int Y = Min.Y; Y <= Max.Y; Y += Size)
@@ -1930,7 +1936,25 @@ void AIslandGameMode::Tick(float DeltaSeconds)
                 WriteBlock(WetCell, Block::Water);
                 BottomZ = WetCell.z;
             });
-            RefreshColumn(Position, BottomZ);
+            Cell Low{Position.x, Position.y, BottomZ};
+            Cell High = Position;
+            if (estratos::IsTrunk(Removed) || estratos::IsFoliage(Removed))
+            {
+                const auto Leaves = estratos::UnsupportedLeavesAfterCut(Voxels, Position);
+                int32 Bursts = 0;
+                for (const Cell Leaf : Leaves)
+                {
+                    const Block LeafMaterial = Voxels.Get(Leaf);
+                    if (!WriteBlock(Leaf, Block::Air)) { continue; }
+                    if (Bursts++ < 4)
+                    {
+                        SpawnMiningFragments((ToVector(Leaf) + FVector(.5)) * CellSize, FVector::DownVector, LeafMaterial);
+                    }
+                    Low = {FMath::Min(Low.x, Leaf.x), FMath::Min(Low.y, Leaf.y), FMath::Min(Low.z, Leaf.z)};
+                    High = {FMath::Max(High.x, Leaf.x), FMath::Max(High.y, Leaf.y), FMath::Max(High.z, Leaf.z)};
+                }
+            }
+            RefreshRegion(Position, Low, High);
         }
         return;
     }

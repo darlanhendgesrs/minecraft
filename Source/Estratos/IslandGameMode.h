@@ -191,4 +191,5 @@ private:
     estratos::Block SelectedBlock = estratos::Block::Shale;
     void RefreshCell(estratos::Cell Cell);
     void RefreshColumn(estratos::Cell Top, int BottomZ);
+    void RefreshRegion(estratos::Cell Origin, estratos::Cell Low, estratos::Cell High);
 };
