@@ -1131,6 +1131,53 @@ UAudioComponent* AIslandGameMode::PlayVoxelImpact(const FVector& Origin, estrato
         Volume, 1.f, 0.f, ImpactAttenuation.Get());
 }
 
+void AIslandGameMode::UpdateAmbientMusic(double Now)
+{
+    if (IsValid(AmbientMusic.Get()) && Now >= MusicStopTime)
+    {
+        AmbientMusic->Stop();
+        AmbientMusic = nullptr;
+    }
+    if (Now < NextMusicTime) { return; }
+    NextMusicTime = Now + 54.0;
+
+    constexpr int32 Rate = 22050;
+    constexpr int32 NoteCount = 8;
+    constexpr double Beat = 1.15;
+    constexpr double NoteDuration = 2.8;
+    constexpr double Duration = (NoteCount - 1) * Beat + NoteDuration;
+    constexpr double Tau = 6.283185307179586;
+    constexpr double DayNotes[] = {220.0, 329.63, 440.0, 369.99, 293.66, 329.63, 246.94, 220.0};
+    constexpr double NightNotes[] = {164.81, 246.94, 293.66, 220.0, 196.0, 246.94, 185.0, 164.81};
+    const auto& Notes = estratos::EvaluateDayLighting(DayPhase).daylight >= .4 ? DayNotes : NightNotes;
+    TArray<int16> Samples;
+    Samples.SetNumUninitialized(FMath::RoundToInt32(Duration * Rate));
+
+    for (int32 Index = 0; Index < Samples.Num(); ++Index)
+    {
+        const double Time = static_cast<double>(Index) / Rate;
+        double Mix = 0.0;
+        for (int32 Note = 0; Note < NoteCount; ++Note)
+        {
+            const double Age = Time - Note * Beat;
+            if (Age < 0.0 || Age >= NoteDuration) { continue; }
+            const double Tail = 1.0 - Age / NoteDuration;
+            const double Envelope = FMath::Min(Age / .18, 1.0) * Tail * Tail;
+            const double Phase = Tau * Notes[Note] * Age;
+            Mix += Envelope * (std::sin(Phase) + .22 * std::sin(Phase * 2.0) + .14 * std::sin(Phase * .5));
+        }
+        Samples[Index] = static_cast<int16>(Mix * 3600.0);
+    }
+
+    auto* Wave = NewObject<USoundWaveProcedural>(this);
+    Wave->SetSampleRate(Rate);
+    Wave->NumChannels = 1;
+    Wave->Duration = static_cast<float>(Duration);
+    Wave->QueueAudio(reinterpret_cast<const uint8*>(Samples.GetData()), Samples.Num() * sizeof(int16));
+    AmbientMusic = UGameplayStatics::SpawnSound2D(this, Wave, .32f);
+    MusicStopTime = Now + Duration + .1;
+}
+
 void AIslandGameMode::PlayThunder()
 {
     constexpr int32 Rate = 22050;
@@ -1597,6 +1644,7 @@ void AIslandGameMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     UpdateMiningFragments(DeltaSeconds);
+    if (!bAuditFrontier) { UpdateAmbientMusic(GetWorld()->GetTimeSeconds()); }
     LunarNight = estratos::AdvanceLunarNight(LunarNight, DayPhase - .25, DeltaSeconds);
     DayPhase = estratos::AdvanceDayPhase(DayPhase, DeltaSeconds);
     if (!bAuditFrontier)

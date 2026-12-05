@@ -90,6 +90,10 @@ private:
     double FootstepDistance = 0.0;
     uint32 ImpactNoise = 1729u;
     void PlayThunder();
+    void UpdateAmbientMusic(double Now);
+    UPROPERTY() TObjectPtr<class UAudioComponent> AmbientMusic;
+    double NextMusicTime = 12.0;
+    double MusicStopTime = 0.0;
     bool bSnowing = false;
     bool bShelteredFromRain = false;
     void UpdateRainShelter();

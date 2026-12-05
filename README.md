@@ -419,3 +419,7 @@ Ao concluir a extração, o impacto sai da face quebrada. Minérios e cristais s
 ### Fragmentos de mineração
 
 Ao concluir a extração, pequenos fragmentos da cor do bloco saem da face atingida, giram e caem antes de desaparecer. Eles não têm colisão nem alteram o inventário. No Play, compare madeira e minério e solte o botão antes de quebrar para conferir que o efeito só aparece após a extração.
+
+### Música ambiente
+
+A primeira frase instrumental toca cerca de 12 segundos após entrar, e as seguintes tocam em intervalos de 54 segundos. A melodia muda conforme a luz do dia no início de cada frase.
