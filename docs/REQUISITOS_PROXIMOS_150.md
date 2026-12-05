@@ -72,7 +72,7 @@ Continuação dos 50 itens no README. Os IDs correspondem ao [backlog mestre](ht
 | F104 | Escalada de escadas |
 | F105 | Escalada em trepadeiras |
 | F107 | Espaços baixos |
-| F110 | Animação de interação |
+| F110 | Animação de interação · golpe em primeira pessoa e pulso de construção, Play pendente |
 | F119 | Transferência rápida |
 | F121 | Mão secundária |
 | F125 | Contêineres |

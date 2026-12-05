@@ -66,11 +66,29 @@ void AIslandHUD::DrawHUD()
 
     const float X = Canvas->ClipX * .5f;
     const float Y = Canvas->ClipY * .5f;
-    DrawLine(X - 5, Y, X + 5, Y, FLinearColor::White, 1.f);
-    DrawLine(X, Y - 5, X, Y + 5, FLinearColor::White, 1.f);
+    const float Progress = Game ? Game->MiningProgress() : 0.f;
+    const float Placement = Game ? Game->PlacementAnimation() : 0.f;
+    const float Reach = 5.f + 5.f * Placement;
+    const FLinearColor Aim = FMath::Lerp(FLinearColor::White, FLinearColor(.61f, 1.f, .77f), Placement);
+    DrawLine(X - Reach, Y, X + Reach, Y, Aim, 1.f);
+    DrawLine(X, Y - Reach, X, Y + Reach, Aim, 1.f);
     if (Game)
     {
         DrawPrecipitation(*Game);
+        if (Progress > 0.f)
+        {
+            constexpr float Width = 48.f;
+            const FLinearColor Amber(1.f, .71f, .29f);
+            DrawRect(FLinearColor(.08f, .10f, .14f, .9f), X - Width * .5f, Y + 18.f, Width, 4.f);
+            DrawRect(Amber, X - Width * .5f, Y + 18.f, Width * Progress, 4.f);
+            const float Stroke = FMath::Sin(Progress * 3.14159265f);
+            const float GripX = Canvas->ClipX * .81f;
+            const float GripY = Canvas->ClipY * .91f;
+            const float TipX = GripX - Canvas->ClipX * (.035f + .065f * Stroke);
+            const float TipY = GripY - Canvas->ClipY * (.12f + .08f * Stroke);
+            DrawLine(GripX, GripY, TipX, TipY, FLinearColor(.39f, .24f, .13f), 5.f);
+            DrawLine(TipX - 12.f, TipY + 3.f, TipX + 9.f, TipY - 5.f, Amber, 4.f);
+        }
         const auto* Player = GetOwningPlayerController();
         const auto* Character = Player ? Cast<AIslandCharacter>(Player->GetPawn()) : nullptr;
         if (Character)

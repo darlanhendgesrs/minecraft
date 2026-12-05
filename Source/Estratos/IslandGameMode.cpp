@@ -1603,6 +1603,19 @@ void AIslandGameMode::UpdateSaplings(const AIslandCharacter& Character, float De
     }
 }
 
+float AIslandGameMode::MiningProgress() const
+{
+    if (MiningBlock == Block::Air) { return 0.f; }
+    const double Duration = estratos::MiningSeconds(MiningBlock, EffectiveTool());
+    return Duration > 0.0 ? static_cast<float>(FMath::Clamp(MiningElapsed / Duration, 0.0, 1.0)) : 0.f;
+}
+
+float AIslandGameMode::PlacementAnimation() const
+{
+    const double Age = GetWorld()->GetTimeSeconds() - LastPlacementTime;
+    return static_cast<float>(FMath::Clamp(1.0 - Age / .22, 0.0, 1.0));
+}
+
 bool AIslandGameMode::ContinueMining(Cell Position, Block Material, float DeltaSeconds)
 {
     if (Material == Block::Air) { MiningBlock = Block::Air; return false; }
@@ -1940,9 +1953,9 @@ void AIslandGameMode::Tick(float DeltaSeconds)
         (SelectedBlock == Block::Bark ? WoodCount : (SelectedBlock == Block::Planks ? PlankCount : ShaleCount));
     const bool bOccupied = estratos::DefinitionFor(Voxels.Get(Position)).solid;
     const bool bOverlapsPlayer = NewBlock.Intersect(Character->GetCapsuleComponent()->Bounds.GetBox());
-    if (Supply > 0 && !bOccupied && !bOverlapsPlayer)
+    if (Supply > 0 && !bOccupied && !bOverlapsPlayer && WriteBlock(Position, SelectedBlock))
     {
-        WriteBlock(Position, SelectedBlock);
+        LastPlacementTime = GetWorld()->GetTimeSeconds();
         --Supply;
         RefreshCell(Position);
     }

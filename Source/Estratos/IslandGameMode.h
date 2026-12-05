@@ -37,6 +37,8 @@ public:
     bool UsesSurvivalNeeds() const { return !bAuditFrontier; }
     bool HasGlider() const { return bHasGlider; }
     bool IsWaterAt(const FVector& Position) const;
+    float MiningProgress() const;
+    float PlacementAnimation() const;
     bool IsInventoryOpen() const { return bInventoryOpen; }
     TArray<FString> DescribeInventory() const;
 
@@ -167,6 +169,7 @@ private:
     TMap<FIntVector, float> PlantedSaplings;
     FIntVector MiningTarget = FIntVector::ZeroValue;
     estratos::Block MiningBlock = estratos::Block::Air;
+    double LastPlacementTime = -1.0;
     float MiningElapsed = 0.f;
     void UpdateSaplings(const class AIslandCharacter& Character, float DeltaSeconds);
     bool TryPlantSapling(estratos::Cell Position);

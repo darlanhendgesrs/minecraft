@@ -423,3 +423,7 @@ Ao concluir a extração, pequenos fragmentos da cor do bloco saem da face ating
 ### Música ambiente
 
 A primeira frase instrumental toca cerca de 12 segundos após entrar, e as seguintes tocam em intervalos de 54 segundos. A melodia muda conforme a luz do dia no início de cada frase.
+
+### Retorno visual de interação
+
+Ao segurar o botão esquerdo em um bloco que pode ser minerado, a ferramenta faz um movimento na tela e uma barra junto à mira mostra o avanço. Soltar o botão ou perder o alvo interrompe o efeito. Ao colocar um bloco com o botão direito, a mira pulsa em verde.
